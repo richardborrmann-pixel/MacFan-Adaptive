@@ -1,0 +1,11 @@
+# Building MacFan Adaptive
+
+Requires macOS, Swift 6.2 or newer and a compatible Apple SDK.
+
+```sh
+make app-arm64
+swift run -c release macfan-safetycheck
+bash scripts/verify-app-architecture.sh build/MacFan.app arm64
+```
+
+Use `make app-intel` for experimental x86_64 cross-compilation. Do not install the Intel helper for public beta testing. The build directory is shared by architectures; copy each app to a separate clean destination before another build.

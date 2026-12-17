@@ -1,0 +1,20 @@
+.DS_Store
+/.build
+/build
+/Packages
+/.swiftpm
+xcuserdata/
+*.xcodeproj
+DerivedData/
+
+# Local development
+.build/
+build/
+Compatibility-Backup/
+.DS_Store
+.swiftpm/
+*.log
+*.zip
+*.tar.gz
+
+releases/

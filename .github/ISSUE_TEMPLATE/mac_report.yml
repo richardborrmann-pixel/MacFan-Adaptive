@@ -1,0 +1,27 @@
+name: Hardware compatibility report
+description: Report observed behavior in MacFan Adaptive.
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Mac model and chip
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: macOS and MacFan Adaptive versions
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Observed behavior
+      description: Describe what works or fails. Do not test active fan control on unvalidated hardware.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Optional diagnostics
+      description: Review and redact personal or sensitive information before posting any diagnostic output.

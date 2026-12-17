@@ -1,0 +1,477 @@
+import AppKit
+import MacFanCore
+import SwiftUI
+
+struct OverviewView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.showDetail) private var showDetail
+    @Binding var destination: Destination
+    @LegacyState private var expandsUnverified = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
+                StatusHero(status: model.status, thermalState: model.thermalState)
+
+                let unverified = model.snapshot.readings.filter {
+                    !$0.sensor.isIdentified && $0.sensor.source == .smc &&
+                    ($0.sensor.rawKey == "Tf06" || $0.sensor.rawKey == "Tf16")
+                }
+                if !unverified.isEmpty {
+                    Card {
+                        DisclosureGroup(isExpanded: $expandsUnverified) {
+                            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                                Text(model.preferences.language.text("thermal.unverifiedDetail"))
+                                    .font(.callout).foregroundStyle(.secondary)
+                                ForEach(unverified) { reading in
+                                    HStack {
+                                        Text(reading.sensor.rawKey).monospaced()
+                                        Spacer()
+                                        TemperatureText(celsius: reading.celsius, font: .body, fractionDigits: 2)
+                                    }
+                                }
+                            }
+                            .padding(.top, Theme.Spacing.s)
+                        } label: {
+                            Label(model.preferences.language.uiFormat("ui.unverifiedCount", model.preferences.language.number(unverified.count)), systemImage: "info.circle")
+                                .font(.headline)
+                        }
+                        if !expandsUnverified {
+                            Text(unverified.map { "\($0.sensor.rawKey): " + model.preferences.unit.convert(fromCelsius: $0.celsius).formatted(.number.precision(.fractionLength(2)).locale(model.preferences.language.locale)) + " " + model.preferences.unit.symbol }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                if !model.snapshot.fans.isEmpty {
+                    FansOverviewCard(onManage: { destination = .fans })
+                }
+
+                // Only parts whose temperature is worth acting on. Everything else is in Sensors.
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 200), spacing: Theme.Spacing.l)],
+                    spacing: Theme.Spacing.l
+                ) {
+                    ForEach(model.summaries.filter(\.category.isSafetyRelevant)) { summary in
+                        Button { showDetail(.category(summary.category)) } label: {
+                            CategoryCard(
+                                summary: summary,
+                                history: model.history.values(for: HistoryStore.key(for: summary.category))
+                            )
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                        .help(model.preferences.language.text("Verlauf anzeigen"))
+                    }
+                    if let watts = model.snapshot.systemPower {
+                        Button { showDetail(.systemPower) } label: {
+                            PowerCard(watts: watts, battery: model.snapshot.battery,
+                                      history: model.history.values(for: HistoryStore.systemPowerKey))
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                        .help(model.preferences.language.text("Verlauf anzeigen"))
+                    }
+                }
+
+                ActivityCard()
+
+                NoticedCard()
+
+                Button {
+                    destination = .sensors
+                } label: {
+                    Label(model.preferences.language.uiFormat("ui.sensorCounts", model.preferences.language.number(model.snapshot.readings.filter { $0.sensor.isIdentified }.count), model.preferences.language.number(model.snapshot.readings.filter { !$0.sensor.isIdentified }.count)), systemImage: "arrow.right")
+                        .labelStyle(TrailingIconLabelStyle())
+                }
+                .buttonStyle(.link)
+
+                if model.preferences.shouldShowStarPrompt() {
+                    StarPromptCard(preferences: model.preferences)
+                }
+            }
+            .padding(Theme.Spacing.xl)
+            .frame(maxWidth: 1100)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle(model.preferences.language.text("Übersicht"))
+        .whileVisible { await model.watchActivity() }
+    }
+}
+
+/// The answer to "is my Mac OK?", big and first.
+private struct StatusHero: View {
+    @Environment(Preferences.self) private var preferences
+    let status: ThermalStatus
+    let thermalState: ProcessInfo.ThermalState
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Theme.Spacing.l) {
+            Image(systemName: status.level.symbol)
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(status.level.tint)
+                .frame(width: 60, height: 60)
+                .background(status.level.tint.opacity(0.12), in: .circle)
+                .contentTransition(.symbolEffect(.replace))
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text(status.headline)
+                    .font(.largeTitle.weight(.bold))
+                Text(status.detail)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: Theme.Spacing.l)
+
+            VStack(alignment: .trailing, spacing: Theme.Spacing.xxs) {
+                Text(preferences.language.text("Thermische Belastung"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(status.pressure)
+                    .font(.headline)
+            }
+            .help(preferences.language.text("overview.pressureHelp"))
+        }
+        .fluidAnimation(value: status)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct CategoryCard: View {
+    @Environment(Preferences.self) private var preferences
+    let summary: CategorySummary
+    let history: [Double]
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                HStack {
+                    Label(summary.category.localizedTitle(preferences.language), systemImage: summary.category.symbol)
+                        .font(.headline)
+                    Spacer()
+                    LevelBadge(level: summary.level)
+                }
+
+                TemperatureText(celsius: summary.hottest.celsius, font: .system(size: 40, weight: .semibold, design: .rounded))
+
+                Sparkline(values: history, tint: summary.level.tint)
+                    .frame(height: 32)
+
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .contentShape(.rect(cornerRadius: Theme.Radius.card))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var caption: String {
+        summary.count == 1
+            ? preferences.language.sensorName(summary.hottest.sensor.name)
+            : preferences.language.uiFormat("ui.hottestSensor", preferences.language.sensorName(summary.hottest.sensor.name), preferences.language.number(summary.count))
+    }
+}
+
+/// Same shape as the temperature cards, so the grid reads as one set.
+private struct PowerCard: View {
+    @Environment(Preferences.self) private var preferences
+    let watts: Double
+    let battery: BatteryInfo?
+    let history: [Double]
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                Label(preferences.language.text("Leistungsaufnahme"), systemImage: "bolt")
+                    .font(.headline)
+
+                Text(Watts.format(watts))
+                    .font(.system(size: 40, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+
+                Sparkline(values: history, tint: .yellow, minimumSpan: 10)
+                    .frame(height: 32)
+
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .contentShape(.rect(cornerRadius: Theme.Radius.card))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var caption: String {
+        guard let battery else { return preferences.language.text("Gesamtsystem") }
+        if battery.isPluggedIn {
+            return battery.adapterWatts.map { preferences.language.uiFormat("ui.fromAdapter", $0.formatted()) } ?? preferences.language.text("Netzbetrieb")
+        }
+        return battery.minutesRemaining.map { preferences.language.uiFormat("ui.onBatteryTime", Duration.seconds($0 * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(preferences.language.locale))) }
+            ?? preferences.language.text("Akkubetrieb")
+    }
+}
+
+/// "Why is my Mac warm?" — the apps doing the work right now.
+private struct ActivityCard: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                HStack {
+                    Label(model.preferences.language.text("CPU-Auslastung"), systemImage: "gauge.with.dots.needle.33percent")
+                        .font(.headline)
+                    if let busy = model.cpuBusy {
+                        Text(model.preferences.language.uiFormat("ui.busy", CPUPercent.format(busy)))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Spacer()
+                    Button(model.preferences.language.text("Aktivitätsanzeige")) {
+                        NSWorkspace.shared.open(URL(filePath: "/System/Applications/Utilities/Activity Monitor.app"))
+                    }
+                    .buttonStyle(.link)
+                    .font(.callout)
+                }
+
+                if model.topApps.isEmpty {
+                    Text(model.preferences.language.text("Messung läuft …"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                } else {
+                    VStack(spacing: Theme.Spacing.s) {
+                        ForEach(model.topApps) { app in
+                            AppActivityRow(app: app)
+                        }
+                    }
+                }
+
+                Text(model.preferences.language.text("overview.activityHelp"))
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+        }
+    }
+}
+
+struct AppActivityRow: View {
+    @Environment(Preferences.self) private var preferences
+    let app: AppActivity
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            AppIcon(app: app, size: 20)
+            Text(app.isSystem ? preferences.language.text("macOS & system services") : app.name).lineLimit(1)
+            Spacer(minLength: Theme.Spacing.s)
+            // The whole bar is the whole Mac, so lengths add up the way the numbers do.
+            Capsule()
+                .fill(.quaternary)
+                .frame(width: 80, height: 6)
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: 80 * min(app.shareOfMac / 100, 1), height: 6)
+                }
+            Text(CPUPercent.format(app.shareOfMac))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(minWidth: 48, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var tint: Color {
+        switch app.shareOfMac {
+        case 50...: .red
+        case 25...: .orange
+        default: .accentColor
+        }
+    }
+}
+
+/// An app's Finder icon, or a generic one for command-line tools.
+struct AppIcon: View {
+    private let bundlePath: String?
+    private let fallbackSymbol: String
+    let size: CGFloat
+
+    init(app: AppActivity, size: CGFloat) {
+        self.bundlePath = app.bundlePath
+        self.fallbackSymbol = app.isSystem ? "applelogo" : (app.isSystemComponent ? "gearshape" : "terminal")
+        self.size = size
+    }
+
+    init(culprit: HotMoment.Culprit, size: CGFloat) {
+        self.bundlePath = culprit.bundlePath
+        self.fallbackSymbol = culprit.isSystemComponent ? "gearshape" : "terminal"
+        self.size = size
+    }
+
+    var body: some View {
+        Group {
+            if let bundlePath {
+                Image(nsImage: Self.icon(forFile: bundlePath))
+                    .resizable()
+            } else {
+                Image(systemName: fallbackSymbol)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    /// The list refreshes every few seconds; looking icons up each time would be wasted work.
+    private static var icons: [String: NSImage] = [:]
+
+    private static func icon(forFile path: String) -> NSImage {
+        if let icon = icons[path] { return icon }
+        if icons.count > 64 { icons.removeAll() }
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        icons[path] = icon
+        return icon
+    }
+}
+
+extension AppActivity {
+    var displayName: String {
+        isSystem ? String(localized: "macOS & system services") : name
+    }
+}
+
+enum CPUPercent {
+    /// "42%", or "<1%" for a sliver that would otherwise read as nothing.
+    static func format(_ percent: Double) -> String {
+        percent > 0 && percent < 0.5 ? "<1%" : "\(Int(percent.rounded()))%"
+    }
+}
+
+private struct FansOverviewCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.showDetail) private var showDetail
+    let onManage: () -> Void
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: Theme.Spacing.l) {
+                HStack {
+                    Label(model.preferences.language.text("Lüfter"), systemImage: "fan")
+                        .font(.headline)
+                    Spacer()
+                    CoolingModeTag()
+                    Button(model.preferences.language.text(model.allowsFanControl ? "ui.change" : "ui.details"), action: onManage)
+                }
+
+                HStack(spacing: Theme.Spacing.xxl) {
+                    ForEach(model.snapshot.fans) { fan in
+                        Button { showDetail(.fan(index: fan.index)) } label: {
+                            HStack(spacing: Theme.Spacing.m) {
+                                FanGauge(load: fan.load)
+                                    .frame(width: 44, height: 44)
+                                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                                    Text(model.preferences.language.uiFormat("ui.fan", (fan.index + 1).formatted())).font(.subheadline).foregroundStyle(.secondary)
+                                    RPMText(rpm: fan.currentRPM, font: .title3.weight(.semibold))
+                                }
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                        .help(model.preferences.language.text("Verlauf anzeigen"))
+                        .accessibilityElement(children: .combine)
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+/// Who is in charge of the fans right now, in a word.
+struct CoolingModeTag: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Text(Self.localizedText(for: model.cooling.state, mode: model.preferences.cooling.mode, language: model.preferences.language))
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Theme.Spacing.s)
+            .padding(.vertical, Theme.Spacing.xxs + 1)
+            .background(.quaternary, in: .capsule)
+    }
+
+    static func localizedText(for state: FanControlEngine.State, mode: CoolingMode, language: AppLanguage) -> String {
+        let key: String = switch state {
+        case .system: "Von macOS gesteuert"
+        case .emergency: "macOS (safety)"
+        case .noData: "macOS (no data)"
+        case .needsHelper: "Einrichtung erforderlich"
+        case .failed: "Fehler"
+        case .controlling:
+            switch mode {
+            case .automatic: "Automatik"
+            case .curve: "Intelligente Lüfterkurve"
+            case .fixed: "Feste Drehzahl"
+            case .max: "Maximale Drehzahl"
+            }
+        }
+        return language.text(key)
+    }
+
+    static func text(for state: FanControlEngine.State, mode: CoolingMode) -> LocalizedStringResource {
+        switch state {
+        case .system: "Von macOS gesteuert"
+        case .emergency: "macOS (safety)"
+        case .noData: "macOS (no data)"
+        case .controlling: mode.title
+        case .needsHelper: "Einrichtung erforderlich"
+        case .failed: "Fehler"
+        }
+    }
+}
+
+private struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            configuration.title
+            configuration.icon
+        }
+    }
+}
+
+/// Shown once, after a week of use. Most people install MacFan without ever seeing its
+/// GitHub page, so this is the one place they learn a star helps.
+private struct StarPromptCard: View {
+    let preferences: Preferences
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Card {
+            HStack(alignment: .center, spacing: Theme.Spacing.l) {
+                Image(systemName: "star.fill")
+                    .font(.title2)
+                    .foregroundStyle(.yellow)
+                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                    Text(preferences.language.text("overview.starTitle")).font(.headline)
+                    Text(preferences.language.text("overview.starDetail"))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: Theme.Spacing.l)
+                Button(preferences.language.text("overview.notNow")) { preferences.starPromptDismissed = true }
+                Button(preferences.language.text("Stern auf GitHub vergeben")) {
+                    openURL(AppLinks.repository)
+                    preferences.starPromptDismissed = true
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+}
