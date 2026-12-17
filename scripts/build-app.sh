@@ -72,6 +72,7 @@ for key in SUFeedURL SUPublicEDKey SUScheduledCheckInterval; do
 done
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/MadidiProjectLogo.png "$APP/Contents/Resources/MadidiProjectLogo.png"
+ditto Resources/Licenses "$APP/Contents/Resources/Licenses"
 for localization in Resources/Localization/*.lproj; do
   ditto "$localization" "$APP/Contents/Resources/$(basename "$localization")"
 done
