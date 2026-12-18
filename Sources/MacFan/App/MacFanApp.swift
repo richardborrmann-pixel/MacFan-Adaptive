@@ -8,20 +8,20 @@ struct MacFanApp: App {
     private let model = AppModel.shared
 
     var body: some Scene {
-        Window("MacFan Adaptive", id: WindowID.main) {
+        Window(model.updates.isLocalSparkleTest ? "MacFan Adaptive – Sparkle Test" : "MacFan Adaptive", id: WindowID.main) {
             RootView()
                 .environment(model)
                 .environment(model.preferences)
                 .environment(\.locale, model.preferences.language.locale)
                 .frame(minWidth: 760, minHeight: 520)
         }
-        .defaultSize(width: 960, height: 660)
+        .defaultSize(width: 960, height: max(520, (NSScreen.main?.visibleFrame.height ?? 760) * 0.9 - 32))
         .windowToolbarStyle(.unified)
         .commands {
             NavigationCommands()
             CommandGroup(after: .appInfo) {
                 if model.updates.isAvailable {
-                    Button(model.preferences.language.text("Nach Updates suchen …")) { model.updates.checkForUpdates() }
+                    Button(model.preferences.language.text("Nach Updates suchen …")) { model.updates.checkFromMenu(language: model.preferences.language) }
                         .disabled(!model.updates.canCheckForUpdates)
                 }
             }

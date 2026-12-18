@@ -1,0 +1,9 @@
+# Native battery charge limit — experimental (Beta 2 development)
+
+Apple Silicon and macOS 26.4 or newer only. MacFan reads the observed `pmset -g battlimit` output while the battery screen is visible, every 30 seconds. This output is not a guaranteed stable API. Missing, malformed or conflicting data is never displayed as a confirmed percentage. An empty manual-limit list does not prove a 100% setting.
+
+To enable the optional change control, create a trusted local shortcut named exactly `MacFan Adaptive Charge Limit`. Add Apple's Set Battery Charge Limit action, select Shortcut Input for the limit, and leave the temporary/until-tomorrow option off. Configure the shortcut to stop if it receives no input. Test the shortcut yourself. In MacFan, open Battery and click Refresh. The button appears when the shortcut is detected and the native output is readable. MacFan passes only 80, 85, 90, 95 or 100 as text via stdin, using the system `shortcuts run` command. It never writes on launch or on refresh. The shortcut is invoked only by explicit Apply, and a subsequent native read must confirm the new value. No direct SMC writes or administrator helper are used. If verification fails or macOS requests permission, inspect System Settings > Battery and do not assume the limit was changed. A timeout does not guarantee that the OS action was cancelled.
+
+Use only a shortcut you created or reviewed: a matching name does not authenticate its contents. No shortcut is bundled in this development patch. Other hardware and macOS versions are not yet validated. The previous Beta 1 release is unaffected.
+
+Battery power is voltage times signed battery current, not total system power. Positive is charging-direction flow, negative is discharging-direction flow. Zero and unavailable are different. The charging flag and measured current may transiently disagree; MacFan does not infer a specific cause from these values.

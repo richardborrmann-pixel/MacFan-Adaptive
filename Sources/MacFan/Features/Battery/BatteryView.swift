@@ -3,13 +3,17 @@ import SwiftUI
 
 struct BatteryView: View {
     @Environment(AppModel.self) private var model
+    @LegacyState private var chargeLimit: BatteryChargeLimit = .unavailable
 
     var body: some View {
         ScrollView {
             if let battery = model.snapshot.battery {
                 VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
                     HealthHero(battery: battery)
-                    BatteryFacts(battery: battery, temperature: temperature(of: battery), systemPower: model.snapshot.systemPower)
+                    if BatteryChargeLimitService.supportedPlatform {
+                        BatteryChargeLimitCard(reading: $chargeLimit)
+                    }
+                    BatteryFacts(battery: battery, temperature: temperature(of: battery), systemPower: model.snapshot.systemPower, chargeLimit: chargeLimit)
                 }
                 .padding(Theme.Spacing.xl)
                 .frame(maxWidth: 900)
@@ -79,11 +83,26 @@ private struct BatteryFacts: View {
     let battery: BatteryInfo
     let temperature: Double?
     let systemPower: Double?
+    let chargeLimit: BatteryChargeLimit
 
-    /// Small currents are measurement noise around "full and idle".
-    private var batteryFlow: (title: String, value: String)? {
-        guard let watts = battery.power, abs(watts) >= 0.5 else { return nil }
-        return watts > 0 ? ("Ladeleistung", Watts.format(watts)) : ("Entladeleistung", Watts.format(-watts))
+    private var chargingStatus: String {
+        guard let charging = battery.chargingReported else { return "battery.unknown" }
+        if charging { return "battery.charging" }
+        if let power = battery.power, power < -0.5 { return "battery.discharging" }
+        return "battery.notCharging"
+    }
+
+    private var statusColor: Color {
+        switch chargingStatus {
+        case "battery.charging": return .green
+        case "battery.discharging": return .orange
+        default: return .secondary
+        }
+    }
+
+    private func measurement(_ value: Double?, digits: Int, unit: String) -> String {
+        guard let value, value.isFinite else { return preferences.language.text("battery.unknown") }
+        return value.formatted(.number.precision(.fractionLength(digits)).locale(preferences.language.locale)) + " " + unit
     }
 
     var body: some View {
@@ -91,8 +110,8 @@ private struct BatteryFacts: View {
             Grid(alignment: .leading, horizontalSpacing: Theme.Spacing.xl, verticalSpacing: Theme.Spacing.m) {
                 row("Ladestand") {
                     HStack(spacing: Theme.Spacing.s) {
-                        ProgressView(value: battery.charge)
-                            .frame(width: 120)
+                        BatteryChargeBar(charge: battery.charge, limit: chargeLimit.percent)
+                            .frame(width: 150)
                         Text(preferences.language.percent(battery.charge)).monospacedDigit()
                     }
                 }
@@ -104,12 +123,14 @@ private struct BatteryFacts: View {
                         Text(preferences.language.text(battery.isPluggedIn ? (battery.isCharging ? "Netzteil · lädt" : "Netzteil") : "Akku"))
                     }
                 }
-                if let flow = batteryFlow {
-                    Divider()
-                    row(flow.title) {
-                        Text(flow.value).monospacedDigit()
-                    }
-                }
+                Divider()
+                row("battery.status") { Text(preferences.language.text(chargingStatus)).foregroundStyle(statusColor) }
+                Divider()
+                row("battery.power") { Text(measurement(battery.power, digits: 2, unit: "W")).monospacedDigit() }
+                Divider()
+                row("battery.voltage") { Text(measurement(battery.voltage, digits: 3, unit: "V")).monospacedDigit() }
+                Divider()
+                row("battery.current") { Text(measurement(battery.amperage.map { $0 * 1000 }, digits: 0, unit: "mA")).monospacedDigit() }
                 if let minutes = battery.minutesRemaining {
                     Divider()
                     row(battery.isCharging ? "Bis vollständig geladen" : "Restlaufzeit") {
@@ -118,7 +139,7 @@ private struct BatteryFacts: View {
                 }
                 if let systemPower {
                     Divider()
-                    row("Leistungsaufnahme") {
+                    row("battery.systemPower") {
                         Text(Watts.format(systemPower)).monospacedDigit()
                     }
                 }
@@ -136,6 +157,10 @@ private struct BatteryFacts: View {
                 row("Designkapazität") {
                     Text(preferences.language.uiFormat("ui.mah", preferences.language.number(battery.designCapacity)))
                         .monospacedDigit()
+                }
+                Divider()
+                row("battery.rawHealth") {
+                    Text(battery.health.formatted(.percent.precision(.fractionLength(2)).locale(preferences.language.locale))).monospacedDigit()
                 }
                 if let temperature {
                     Divider()
@@ -156,5 +181,50 @@ private struct BatteryFacts: View {
             Text(preferences.language.text(title)).foregroundStyle(.secondary)
             value()
         }
+    }
+}
+
+/// The marker reflects only the confirmed native setting, never the pending picker value.
+private struct BatteryChargeBar: View {
+    @Environment(Preferences.self) private var preferences
+    let charge: Double
+    let limit: Int?
+
+    private var fraction: Double { charge.isFinite ? min(max(charge, 0), 1) : 0 }
+    private var limitFraction: Double? { limit.flatMap { (80...100).contains($0) ? Double($0) / 100 : nil } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { geometry in
+                let width = geometry.size.width
+                let boundary = limitFraction ?? 1
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.secondary.opacity(0.18))
+                    Rectangle().fill(Color.accentColor)
+                        .frame(width: width * CGFloat(min(fraction, boundary)))
+                    if fraction > boundary {
+                        Rectangle().fill(Color.orange)
+                            .frame(width: width * CGFloat(fraction - boundary))
+                            .offset(x: width * CGFloat(boundary))
+                    }
+                }
+                .clipShape(Capsule())
+                .overlay(alignment: .leading) {
+                    if let limitFraction {
+                        Rectangle().fill(Color.primary)
+                            .frame(width: 2, height: 13)
+                            .offset(x: max(0, min(width - 2, width * CGFloat(limitFraction) - 1)))
+                    }
+                }
+            }
+            .frame(height: 10)
+            if let limit, limitFraction != nil {
+                Text(preferences.language.text("battery.limit") + ": " + preferences.language.percent(Double(limit) / 100))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(preferences.language.text("Ladestand")))
+        .accessibilityValue(Text(preferences.language.percent(fraction) + (limitFraction.map { ", " + preferences.language.text("battery.limit") + ": " + preferences.language.percent($0) } ?? "")))
     }
 }

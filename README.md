@@ -4,7 +4,7 @@
 
 <h1 align="center">MacFan Adaptive</h1>
 <p align="center"><strong>Native macOS hardware monitoring</strong><br>Free · Lightweight · Multilingual · Open Source</p>
-<p align="center">MIT License · Apple Silicon · 0.7.0 Beta 1 · 7 languages</p>
+<p align="center">MIT License · Apple Silicon · 0.7.0 Beta 2 · 7 languages</p>
 <p align="center"><a href="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases"><strong>Download for Apple Silicon (ARM64)</strong></a></p>
 
 <picture>
@@ -15,12 +15,12 @@
 
 ## Download and installation
 
-**Version 0.7.0 Beta 1 — Apple Silicon (ARM64)**
+**Version 0.7.0 Beta 2 — Apple Silicon (ARM64)**
 
-Visit the [Releases page](https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases) for the DMG and its SHA-256 checksum once the beta is published. Verify the checksum before installing:
+Visit the [Releases page](https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases) for the DMG and its SHA-256 checksum. Verify the checksum before installing:
 
 ```sh
-shasum -a 256 -c MacFan-Adaptive-0.7.0-beta.1-arm64.dmg.sha256
+shasum -a 256 -c MacFan-Adaptive-0.7.0-beta.2-arm64.dmg.sha256
 ```
 
 Run the command in the directory containing both downloaded files. Open the DMG and drag MacFan into Applications. The application filename remains `MacFan.app`; do not overwrite an existing MacFan installation unless intended.
@@ -36,6 +36,9 @@ Run the command in the directory containing both downloaded files. Open the DMG 
 - Optional temperature notifications and local CSV logging.
 - Separate identification of unverified SMC readings.
 - Light and dark appearance, with seven selectable interface languages.
+- Battery charge limit monitoring and optional adjustment via macOS Shortcuts.
+- Improved battery telemetry and adaptive window sizing.
+- Cryptographically signed software updates via Sparkle 2.11.0.
 - No privileged MacFan fan-control helper in the ARM64 application; fan control remains with macOS.
 
 ## Screenshots
@@ -58,7 +61,7 @@ Localization is still being expanded; some screens may not yet be fully translat
 
 The deployment target is macOS 14 or later; this is not a guarantee of compatibility. The ARM64 beta was tested on a MacBook Pro with Apple M5 Max. See [tested hardware](docs/COMPATIBILITY.md).
 
-The automated safety-check suite passed 113 checks. These checks do not replace validation on individual Mac models. The Intel source includes experimental adaptive fan control restricted to the native iMacPro1,1. No Intel binary is offered in this beta; do not install its helper or use active control as part of this beta. The new bundle identity has not been validated on every supported system.
+The automated safety-check suite passed 171 checks. These checks do not replace validation on individual Mac models. The Intel source includes experimental adaptive fan control restricted to the native iMacPro1,1. No Intel binary is offered in this beta; do not install its helper or use active control as part of this beta. The new bundle identity has not been validated on every supported system.
 
 ## Build and tests
 
@@ -74,7 +77,7 @@ See [build instructions](docs/BUILDING.md). Intel cross-compilation is possible 
 
 ## Privacy and feedback
 
-Monitoring runs locally. Upstream automatic updates are disabled. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
+Monitoring runs locally. Upstream updates are disabled. MacFan Adaptive provides opt-in update checks via its own signed GitHub update feed. Download and installation require user confirmation. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
 
 ---
 

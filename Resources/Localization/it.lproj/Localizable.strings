@@ -348,3 +348,56 @@
 
 "project.madidi.support" = "Sostieni il nostro progetto in Amazzonia.";
 "project.madidi.website" = "Apri il sito del progetto";
+
+/* Beta 2 battery management */
+"battery.management" = "Gestione della batteria";
+"battery.limit" = "Limite di carica";
+"battery.refresh" = "Aggiorna";
+"battery.desiredLimit" = "Limite di carica desiderato";
+"battery.activeLimit" = "Limite attivo (macOS)";
+"battery.refreshLimit" = "Rileggi il limite di carica attivo in macOS";
+"battery.chooseLimit" = "Scegli limite";
+"battery.apply" = "Applica";
+"battery.applied" = "Limite di carica confermato.";
+"battery.notConfirmed" = "Modifica non confermata. Controlla le impostazioni batteria di macOS.";
+"battery.shortcutMissing" = "Per modificare il limite, installa il comando rapido attendibile «MacFan Adaptive Charge Limit», poi aggiorna.";
+"battery.appleManaged" = "La carica è gestita da macOS.";
+"battery.limitNotReported" = "Non riportato";
+"battery.limitConflicting" = "Valori discordanti";
+"battery.unknown" = "Non disponibile";
+"battery.status" = "Stato di carica";
+"battery.charging" = "Batteria in carica";
+"battery.discharging" = "Batteria in scarica";
+"battery.notCharging" = "Non in carica";
+"battery.power" = "Potenza della batteria";
+"battery.voltage" = "Tensione batteria";
+"battery.current" = "Corrente batteria";
+"battery.rawHealth" = "Rapporto di capacità effettivo";
+"battery.systemPower" = "Consumo del Mac";
+
+/* Beta 2 guided shortcut setup */
+"battery.setup" = "Configura il limite di carica";
+"battery.setupIntro" = "Configurazione una tantum in Comandi Rapidi di Apple. Il monitoraggio funziona anche senza questo comando.";
+"battery.setupStep1" = "Crea un comando rapido con il nome esatto indicato sotto.";
+"battery.setupStep2" = "Aggiungi solo l’azione per impostare il limite di carica della batteria.";
+"battery.setupStep3" = "Nel menu della percentuale scegli Variabili, quindi Input del comando rapido. Lascia disattivata l’opzione fino a domani.";
+"battery.setupStep4" = "Se manca l’input, scegli di interrompere il comando, salvalo e torna qui.";
+"battery.setupTrust" = "Usa solo un comando creato o verificato da te. Il nome non garantisce il contenuto.";
+"battery.setupOpen" = "Apri Comandi Rapidi";
+"battery.setupCheck" = "Verifica configurazione";
+"battery.setupOpenFailed" = "Impossibile aprire Comandi Rapidi. Aprilo manualmente.";
+
+"update.notChecked" = "Non ancora verificato";
+"update.checking" = "Ricerca aggiornamenti…";
+"update.noNewer" = "Nessuna versione compatibile più recente trovata";
+"update.available" = "Nuova versione disponibile";
+"update.failed" = "Ricerca aggiornamenti non riuscita. Riprova più tardi.";
+"update.footer" = "Controllo giornaliero facoltativo delle versioni pubbliche su GitHub. Download e installazione manuali, senza verifica automatica delle firme.";
+"update.openRelease" = "Apri versione";
+"update.close" = "Chiudi";
+
+// Signed update interface
+"update.sparkleReady" = "Aggiornamenti firmati tramite Sparkle";
+"update.sparkleTest" = "Test locale di Sparkle – nessuna fonte pubblica";
+"update.sparkleFooter" = "Controllo giornaliero facoltativo. Il feed appcast e il pacchetto sono verificati crittograficamente. Installazione solo dopo conferma.";
+"update.policyRejected" = "Questo aggiornamento non rispetta i criteri di sicurezza di MacFan Adaptive.";

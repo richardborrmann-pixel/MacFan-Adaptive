@@ -348,3 +348,56 @@
 
 "project.madidi.support" = "Support our project in the Amazon.";
 "project.madidi.website" = "Open project website";
+
+/* Beta 2 battery management */
+"battery.management" = "Battery management";
+"battery.limit" = "Charge limit";
+"battery.refresh" = "Refresh";
+"battery.desiredLimit" = "Desired charge limit";
+"battery.activeLimit" = "Active charge limit (macOS)";
+"battery.refreshLimit" = "Read the active charge limit from macOS again";
+"battery.chooseLimit" = "Choose limit";
+"battery.apply" = "Apply";
+"battery.applied" = "Charge limit confirmed.";
+"battery.notConfirmed" = "Change not confirmed. Check macOS battery settings.";
+"battery.shortcutMissing" = "To change the limit, install your trusted shortcut “MacFan Adaptive Charge Limit”, then refresh.";
+"battery.appleManaged" = "Charging is managed by macOS.";
+"battery.limitNotReported" = "Not reported";
+"battery.limitConflicting" = "Conflicting values";
+"battery.unknown" = "Not available";
+"battery.status" = "Charging status";
+"battery.charging" = "Battery charging";
+"battery.discharging" = "Battery discharging";
+"battery.notCharging" = "Not charging";
+"battery.power" = "Battery power";
+"battery.voltage" = "Battery voltage";
+"battery.current" = "Battery current";
+"battery.rawHealth" = "Actual capacity ratio";
+"battery.systemPower" = "Mac power consumption";
+
+/* Beta 2 guided shortcut setup */
+"battery.setup" = "Set up charge limit control";
+"battery.setupIntro" = "One-time setup in Apple Shortcuts. Battery monitoring works without this shortcut.";
+"battery.setupStep1" = "Create a new shortcut with the exact name shown below.";
+"battery.setupStep2" = "Add only the Set Battery Charge Limit action.";
+"battery.setupStep3" = "In the percentage menu, choose Variables, then Shortcut Input. Leave the until-tomorrow option off.";
+"battery.setupStep4" = "For missing input, choose the option to stop the shortcut, save it and return here.";
+"battery.setupTrust" = "Use only a shortcut you created or reviewed. Name detection does not verify its contents.";
+"battery.setupOpen" = "Open Shortcuts";
+"battery.setupCheck" = "Check setup";
+"battery.setupOpenFailed" = "Could not open Shortcuts. Open it manually.";
+
+"update.notChecked" = "Not checked yet";
+"update.checking" = "Checking for updates…";
+"update.noNewer" = "No newer matching release found";
+"update.available" = "New release available";
+"update.failed" = "Update check failed. Try again later.";
+"update.footer" = "Optional daily check of public GitHub releases. Downloads and installation remain manual; no automatic signature verification.";
+"update.openRelease" = "Open release";
+"update.close" = "Close";
+
+// Signed update interface
+"update.sparkleReady" = "Signed updates via Sparkle";
+"update.sparkleTest" = "Local Sparkle test – no public update source";
+"update.sparkleFooter" = "Optional daily update checks. The appcast and update archive are cryptographically verified. Installation requires confirmation.";
+"update.policyRejected" = "This update does not meet the MacFan Adaptive security policy.";

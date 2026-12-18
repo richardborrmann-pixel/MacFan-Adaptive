@@ -348,3 +348,56 @@
 
 "project.madidi.support" = "Apoie nosso projeto na Amazônia.";
 "project.madidi.website" = "Abrir site do projeto";
+
+/* Beta 2 battery management */
+"battery.management" = "Gerenciamento da bateria";
+"battery.limit" = "Limite de carga";
+"battery.refresh" = "Atualizar";
+"battery.desiredLimit" = "Limite de carga desejado";
+"battery.activeLimit" = "Limite ativo (macOS)";
+"battery.refreshLimit" = "Consultar novamente o limite de carga ativo do macOS";
+"battery.chooseLimit" = "Escolher limite";
+"battery.apply" = "Aplicar";
+"battery.applied" = "Limite de carga confirmado.";
+"battery.notConfirmed" = "Alteração não confirmada. Verifique os ajustes de bateria do macOS.";
+"battery.shortcutMissing" = "Para alterar o limite, instale seu atalho confiável “MacFan Adaptive Charge Limit” e atualize.";
+"battery.appleManaged" = "O carregamento é gerenciado pelo macOS.";
+"battery.limitNotReported" = "Não informado";
+"battery.limitConflicting" = "Valores conflitantes";
+"battery.unknown" = "Indisponível";
+"battery.status" = "Estado de carga";
+"battery.charging" = "Bateria carregando";
+"battery.discharging" = "Bateria descarregando";
+"battery.notCharging" = "Não carregando";
+"battery.power" = "Potência da bateria";
+"battery.voltage" = "Tensão da bateria";
+"battery.current" = "Corrente da bateria";
+"battery.rawHealth" = "Relação real de capacidade";
+"battery.systemPower" = "Consumo do Mac";
+
+/* Beta 2 guided shortcut setup */
+"battery.setup" = "Configurar limite de carga";
+"battery.setupIntro" = "Configuração única no app Atalhos da Apple. O monitoramento funciona sem este atalho.";
+"battery.setupStep1" = "Crie um atalho com o nome exato indicado abaixo.";
+"battery.setupStep2" = "Adicione somente a ação para definir o limite de carga da bateria.";
+"battery.setupStep3" = "No menu de porcentagem, escolha Variáveis e depois Entrada do Atalho. Deixe desativada a opção até amanhã.";
+"battery.setupStep4" = "Se não houver entrada, escolha interromper o atalho, salve-o e volte aqui.";
+"battery.setupTrust" = "Use apenas um atalho criado ou revisado por você. A detecção pelo nome não verifica o conteúdo.";
+"battery.setupOpen" = "Abrir Atalhos";
+"battery.setupCheck" = "Verificar configuração";
+"battery.setupOpenFailed" = "Não foi possível abrir Atalhos. Abra o app manualmente.";
+
+"update.notChecked" = "Ainda não verificado";
+"update.checking" = "Buscando atualizações…";
+"update.noNewer" = "Nenhuma versão compatível mais recente encontrada";
+"update.available" = "Nova versão disponível";
+"update.failed" = "Falha ao buscar atualizações. Tente novamente mais tarde.";
+"update.footer" = "Verificação diária opcional de versões públicas no GitHub. Download e instalação manuais, sem verificação automática de assinaturas.";
+"update.openRelease" = "Abrir versão";
+"update.close" = "Fechar";
+
+// Signed update interface
+"update.sparkleReady" = "Atualizações assinadas via Sparkle";
+"update.sparkleTest" = "Teste local do Sparkle – sem fonte pública";
+"update.sparkleFooter" = "Verificação diária opcional. O appcast e o pacote são verificados criptograficamente. Instalação somente após confirmação.";
+"update.policyRejected" = "Esta atualização não atende à política de segurança do MacFan Adaptive.";

@@ -12,6 +12,70 @@ final class WindowPresenter {
     /// Opens the SwiftUI main window. Set by a view, the only place `openWindow` exists.
     var openMainWindowAction: (() -> Void)?
     private var observers: [NSObjectProtocol] = []
+    private weak var sizedWindow: NSWindow?
+    private var adjustingFrame = false
+    private let frameKey = "adaptiveMainWindowFrameV1"
+
+    private func savedFrame() -> NSRect? {
+        guard let value = UserDefaults.standard.string(forKey: frameKey) else { return nil }
+        let frame = NSRectFromString(value)
+        guard frame.width > 0, frame.height > 0,
+              [frame.minX, frame.minY, frame.width, frame.height].allSatisfy({ $0.isFinite }) else { return nil }
+        return frame
+    }
+
+    private func normalWindow(_ window: NSWindow) -> Bool {
+        !window.isMiniaturized && !window.isZoomed && !window.styleMask.contains(.fullScreen)
+    }
+
+    private func fit(_ frame: NSRect, in visible: NSRect) -> NSRect {
+        let width = min(frame.width, visible.width)
+        let height = min(frame.height, visible.height)
+        return NSRect(x: min(max(frame.minX, visible.minX), visible.maxX - width),
+                      y: min(max(frame.minY, visible.minY), visible.maxY - height),
+                      width: width, height: height)
+    }
+
+    private func sizeMainWindowIfNeeded() {
+        guard let window = mainWindow, window.isVisible, normalWindow(window),
+              sizedWindow !== window,
+              let screen = window.screen ?? NSScreen.main else { return }
+        let saved = savedFrame()
+        let targetScreen = saved.flatMap { frame in
+            NSScreen.screens.max { a, b in
+                let x = a.visibleFrame.intersection(frame)
+                let y = b.visibleFrame.intersection(frame)
+                return (x.isNull ? 0 : x.width * x.height) < (y.isNull ? 0 : y.width * y.height)
+            }.flatMap { $0.visibleFrame.intersects(frame) ? $0 : nil }
+        } ?? screen
+        let visible = targetScreen.visibleFrame
+        let width = min(saved?.width ?? window.frame.width, visible.width)
+        let height = min(saved?.height ?? (visible.height * 0.9).rounded(), visible.height)
+        let centered = NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2,
+                              width: width, height: height)
+        let proposed = saved.flatMap { visible.intersects($0) ? $0 : nil } ?? centered
+        sizedWindow = window
+        adjustingFrame = true
+        window.setFrame(fit(proposed, in: visible), display: true)
+        adjustingFrame = false
+        rememberFrame(window)
+    }
+
+    private func rememberFrame(_ window: NSWindow) {
+        guard sizedWindow === window, !adjustingFrame, normalWindow(window), window.isVisible else { return }
+        UserDefaults.standard.set(NSStringFromRect(window.frame), forKey: frameKey)
+    }
+
+    private func fitMainWindowToScreen() {
+        guard let window = mainWindow, sizedWindow === window, normalWindow(window),
+              !adjustingFrame, !window.inLiveResize, let screen = window.screen else { return }
+        let frame = fit(window.frame, in: screen.visibleFrame)
+        guard frame != window.frame else { return }
+        adjustingFrame = true
+        window.setFrame(frame, display: true)
+        adjustingFrame = false
+        rememberFrame(window)
+    }
 
     init(showsDockIcon: @escaping () -> Bool) {
         self.showsDockIcon = showsDockIcon
@@ -25,13 +89,29 @@ final class WindowPresenter {
                       NSWindow.didDeminiaturizeNotification]
         for name in opened {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.update() }
+                MainActor.assumeIsolated { self?.sizeMainWindowIfNeeded(); self?.update() }
             })
         }
         observers.append(center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] note in
             let closing = note.object as? NSWindow
             MainActor.assumeIsolated { self?.update(closing: closing) }
         })
+        for name in [NSWindow.didMoveNotification, NSWindow.didEndLiveResizeNotification, NSWindow.didResizeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let changedWindow = note.object as? NSWindow
+                MainActor.assumeIsolated {
+                    if let window = changedWindow, !window.inLiveResize {
+                        self?.rememberFrame(window)
+                    }
+                }
+            })
+        }
+        for name in [NSWindow.didChangeScreenNotification, NSApplication.didChangeScreenParametersNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.fitMainWindowToScreen() }
+            })
+        }
+        sizeMainWindowIfNeeded()
         update()
     }
 
@@ -57,6 +137,7 @@ final class WindowPresenter {
         // A window SwiftUI just created appears on the next turn of the run loop.
         DispatchQueue.main.async { [weak self] in
             self?.mainWindow?.makeKeyAndOrderFront(nil)
+            self?.sizeMainWindowIfNeeded()
             self?.update()
         }
     }

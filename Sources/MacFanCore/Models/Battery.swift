@@ -18,6 +18,8 @@ public struct BatteryInfo: Hashable, Sendable {
     /// 0…1
     public let charge: Double
     public let isCharging: Bool
+    /// Nil when the OS did not report a charging flag.
+    public let chargingReported: Bool?
     public let isPluggedIn: Bool
     public let celsius: Double?
     public let hasPermanentFailure: Bool
@@ -82,7 +84,9 @@ public struct BatteryInfo: Hashable, Sendable {
         self.charge = min(max(charge, 0), 1)
         self.cycleCount = int("CycleCount") ?? 0
         self.ratedCycles = int("DesignCycleCount9C") ?? Self.defaultRatedCycles
-        self.isCharging = properties["IsCharging"] as? Bool ?? false
+        self.chargingReported = properties["IsCharging"] as? Bool
+            ?? (properties["ChargerData"] as? [String: Any])?["IsCharging"] as? Bool
+        self.isCharging = self.chargingReported ?? false
         self.isPluggedIn = properties["ExternalConnected"] as? Bool ?? false
         // Hundredths of a degree Celsius. Absent on recent macOS; the UI then uses the SMC battery sensor.
         self.celsius = int("Temperature").map { Double($0) / 100 }

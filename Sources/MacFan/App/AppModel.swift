@@ -79,7 +79,9 @@ final class AppModel {
     @ObservationIgnored private var hotMoments = HotMomentRecorder()
     @ObservationIgnored private var coolingSampler = CoolingSampler()
     @ObservationIgnored private var cpuShare = CPUShareMeter()
-    @ObservationIgnored private let insightsFile = InsightsFile()
+    @ObservationIgnored private let insightsFile = InsightsFile(url: Bundle.main.bundleIdentifier == SparkleUpdatePolicy.testID
+        ? URL.applicationSupportDirectory.appending(path: "MacFan Adaptive Sparkle Test/insights.json")
+        : InsightsFile.defaultURL)
     @ObservationIgnored private var insightsChanged = false
     @ObservationIgnored private var lastInsightsSave = Date()
 
@@ -91,7 +93,9 @@ final class AppModel {
     @ObservationIgnored private var powerSourceNotification: CFRunLoopSource?
     @ObservationIgnored private var isOnBattery: Bool?
     @ObservationIgnored private let alerts = AlertCenter()
-    @ObservationIgnored private let logger = CSVLogger(directory: CSVLogger.defaultDirectory)
+    @ObservationIgnored private let logger = CSVLogger(directory: Bundle.main.bundleIdentifier == SparkleUpdatePolicy.testID
+        ? URL.applicationSupportDirectory.appending(path: "MacFan Adaptive Sparkle Test/Logs", directoryHint: .isDirectory)
+        : CSVLogger.defaultDirectory)
     @ObservationIgnored private let log = Logger(subsystem: "io.github.richardborrmann-pixel.MacFanAdaptive", category: "model")
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var pendingSleep: Task<Void, Never>?
@@ -117,6 +121,7 @@ final class AppModel {
             preferences.cooling.mode = .automatic
             preferences.powerProfiles.isEnabled = false
         }
+        updates.start()
         observeSystemEvents()
         observePowerSource()
         loop = Task { [weak self] in
@@ -138,6 +143,7 @@ final class AppModel {
     }
 
     func prepareForTermination() {
+        updates.stop()
         loop?.cancel()
         pendingSleep?.cancel()
         if allowsFanControl { cooling.shutdown() }
@@ -149,6 +155,7 @@ final class AppModel {
 
     var summaries: [CategorySummary] {
         snapshot.summaries(includeUnidentified: preferences.showsUnidentifiedSensors)
+            .filter { $0.category != .battery || snapshot.batteryPresence != .absent }
     }
 
     var visibleReadings: [SensorReading] {

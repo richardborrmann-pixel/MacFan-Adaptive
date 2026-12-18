@@ -1,6 +1,6 @@
 import Foundation
 
-/// MacFan's pages on GitHub. Opened in the browser; MacFan itself never goes online for them.
+/// MacFan's pages on GitHub. These links open in the browser; update checks are handled separately.
 enum AppLinks {
     static let repository = URL(string: "https://github.com/richardborrmann-pixel/MacFan-Adaptive")!
     /// GitHub's template chooser: a bug report or a report of how MacFan runs on a Mac.

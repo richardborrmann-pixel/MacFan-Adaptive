@@ -15,7 +15,7 @@ enum Destination: String, CaseIterable, Identifiable, Hashable {
         allCases.filter { item in
             switch item {
             case .fans: !snapshot.isConfirmedFanless
-            case .battery: !hasStarted || snapshot.battery != nil
+            case .battery: !hasStarted || snapshot.batteryPresence != .absent
             default: true
             }
         }

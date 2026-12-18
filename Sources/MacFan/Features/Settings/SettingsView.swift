@@ -135,12 +135,26 @@ private struct UpdateSettings: View {
     var body: some View {
         Section {
             Toggle(preferences.language.text("Automatisch nach Updates suchen"), isOn: $updates.automaticallyChecksForUpdates)
+                .disabled(updates.isLocalSparkleTest)
             LabeledContent(preferences.language.uiFormat("settings.version", updates.currentVersion)) {
                 Button(preferences.language.text("Jetzt prüfen")) { updates.checkForUpdates() }
                     .disabled(!updates.canCheckForUpdates)
             }
+            if updates.usesSparkle {
+                Text(preferences.language.text(updates.isLocalSparkleTest ? "update.sparkleTest" : "update.sparkleReady"))
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack {
+                    if updates.checking { ProgressView().controlSize(.small) }
+                    Text(preferences.language.text(updates.statusKey))
+                    Spacer()
+                    if let version = updates.availableVersion, let url = updates.releaseURL {
+                        Link(version.display, destination: url)
+                    }
+                }
+            }
         } footer: {
-            Text(preferences.language.text("Updates come from MacFan's GitHub releases and are verified with a signature before installing."))
+            Text(preferences.language.text(updates.usesSparkle ? "update.sparkleFooter" : "update.footer"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

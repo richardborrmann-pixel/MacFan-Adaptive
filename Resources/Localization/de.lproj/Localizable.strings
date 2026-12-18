@@ -348,3 +348,56 @@
 
 "project.madidi.support" = "Unterstütze unser Projekt im Amazonas.";
 "project.madidi.website" = "Projektwebsite öffnen";
+
+/* Beta 2 battery management */
+"battery.management" = "Batteriemanagement";
+"battery.limit" = "Ladelimit";
+"battery.refresh" = "Aktualisieren";
+"battery.desiredLimit" = "Gewünschtes Ladelimit";
+"battery.activeLimit" = "Aktives Ladelimit (macOS)";
+"battery.refreshLimit" = "Aktives Ladelimit aus macOS neu auslesen";
+"battery.chooseLimit" = "Limit auswählen";
+"battery.apply" = "Anwenden";
+"battery.applied" = "Ladelimit bestätigt.";
+"battery.notConfirmed" = "Änderung nicht bestätigt. Bitte macOS-Batterieeinstellungen prüfen.";
+"battery.shortcutMissing" = "Zum Ändern den eigenen vertrauenswürdigen Kurzbefehl „MacFan Adaptive Charge Limit“ einrichten und dann aktualisieren.";
+"battery.appleManaged" = "Die Ladesteuerung erfolgt durch macOS.";
+"battery.limitNotReported" = "Nicht gemeldet";
+"battery.limitConflicting" = "Widersprüchliche Werte";
+"battery.unknown" = "Nicht verfügbar";
+"battery.status" = "Ladestatus";
+"battery.charging" = "Akku wird geladen";
+"battery.discharging" = "Akku wird entladen";
+"battery.notCharging" = "Lädt nicht";
+"battery.power" = "Akkuleistung";
+"battery.voltage" = "Akkuspannung";
+"battery.current" = "Akkustrom";
+"battery.rawHealth" = "Tatsächliches Kapazitätsverhältnis";
+"battery.systemPower" = "Leistungsaufnahme des Macs";
+
+/* Beta 2 guided shortcut setup */
+"battery.setup" = "Ladelimitsteuerung einrichten";
+"battery.setupIntro" = "Einmalige Einrichtung in Apple Kurzbefehle. Die Akkuüberwachung funktioniert auch ohne diesen Kurzbefehl.";
+"battery.setupStep1" = "Erstelle einen neuen Kurzbefehl mit dem unten angegebenen Namen.";
+"battery.setupStep2" = "Füge ausschließlich die Aktion „Batterieladelimit festlegen“ hinzu.";
+"battery.setupStep3" = "Wähle beim Prozentwert unter „Variablen“ die „Kurzbefehleingabe“. Lass „Bis morgen festlegen“ deaktiviert.";
+"battery.setupStep4" = "Wähle bei fehlender Eingabe die Option zum Beenden, speichere den Kurzbefehl und kehre hierher zurück.";
+"battery.setupTrust" = "Verwende nur einen selbst erstellten oder geprüften Kurzbefehl. Die Erkennung anhand des Namens überprüft nicht seinen Inhalt.";
+"battery.setupOpen" = "Kurzbefehle öffnen";
+"battery.setupCheck" = "Einrichtung prüfen";
+"battery.setupOpenFailed" = "Kurzbefehle konnte nicht geöffnet werden. Öffne die App manuell.";
+
+"update.notChecked" = "Noch nicht geprüft";
+"update.checking" = "Suche nach Updates …";
+"update.noNewer" = "Keine neuere passende Version gefunden";
+"update.available" = "Neue Version verfügbar";
+"update.failed" = "Updateprüfung fehlgeschlagen. Später erneut versuchen.";
+"update.footer" = "Optionale tägliche Prüfung öffentlicher GitHub-Releases. Download und Installation erfolgen manuell; keine automatische Signaturprüfung.";
+"update.openRelease" = "Release öffnen";
+"update.close" = "Schließen";
+
+// Signed update interface
+"update.sparkleReady" = "Signierte Updates über Sparkle";
+"update.sparkleTest" = "Lokaler Sparkle-Test – keine öffentliche Updatequelle";
+"update.sparkleFooter" = "Optionale tägliche Updateprüfung. Appcast und Updatepaket werden kryptografisch geprüft. Installation nur nach Bestätigung.";
+"update.policyRejected" = "Dieses Update entspricht nicht den Sicherheitsvorgaben von MacFan Adaptive.";

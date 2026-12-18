@@ -348,3 +348,56 @@
 
 "project.madidi.support" = "Soutenez notre projet en Amazonie.";
 "project.madidi.website" = "Ouvrir le site du projet";
+
+/* Beta 2 battery management */
+"battery.management" = "Gestion de la batterie";
+"battery.limit" = "Limite de charge";
+"battery.refresh" = "Actualiser";
+"battery.desiredLimit" = "Limite de charge souhaitée";
+"battery.activeLimit" = "Limite active (macOS)";
+"battery.refreshLimit" = "Relire la limite de charge active dans macOS";
+"battery.chooseLimit" = "Choisir la limite";
+"battery.apply" = "Appliquer";
+"battery.applied" = "Limite de charge confirmée.";
+"battery.notConfirmed" = "Modification non confirmée. Vérifiez les réglages de batterie de macOS.";
+"battery.shortcutMissing" = "Pour modifier la limite, installez votre raccourci de confiance « MacFan Adaptive Charge Limit », puis actualisez.";
+"battery.appleManaged" = "La charge est gérée par macOS.";
+"battery.limitNotReported" = "Non signalée";
+"battery.limitConflicting" = "Valeurs contradictoires";
+"battery.unknown" = "Indisponible";
+"battery.status" = "État de charge";
+"battery.charging" = "Batterie en charge";
+"battery.discharging" = "Batterie en décharge";
+"battery.notCharging" = "Pas en charge";
+"battery.power" = "Puissance de la batterie";
+"battery.voltage" = "Tension de la batterie";
+"battery.current" = "Courant de la batterie";
+"battery.rawHealth" = "Rapport de capacité réel";
+"battery.systemPower" = "Consommation du Mac";
+
+/* Beta 2 guided shortcut setup */
+"battery.setup" = "Configurer la limite de charge";
+"battery.setupIntro" = "Configuration unique dans Raccourcis Apple. La surveillance de la batterie fonctionne sans ce raccourci.";
+"battery.setupStep1" = "Créez un raccourci portant exactement le nom indiqué ci-dessous.";
+"battery.setupStep2" = "Ajoutez uniquement l’action de définition de la limite de charge de la batterie.";
+"battery.setupStep3" = "Dans le menu du pourcentage, choisissez Variables puis Entrée du raccourci. Désactivez l’option jusqu’à demain.";
+"battery.setupStep4" = "En l’absence d’entrée, choisissez d’arrêter le raccourci, enregistrez-le et revenez ici.";
+"battery.setupTrust" = "Utilisez uniquement un raccourci créé ou vérifié par vous. Son nom ne garantit pas son contenu.";
+"battery.setupOpen" = "Ouvrir Raccourcis";
+"battery.setupCheck" = "Vérifier la configuration";
+"battery.setupOpenFailed" = "Impossible d’ouvrir Raccourcis. Ouvrez-le manuellement.";
+
+"update.notChecked" = "Pas encore vérifié";
+"update.checking" = "Recherche de mises à jour…";
+"update.noNewer" = "Aucune version compatible plus récente trouvée";
+"update.available" = "Nouvelle version disponible";
+"update.failed" = "Échec de la recherche. Réessayez plus tard.";
+"update.footer" = "Vérification quotidienne facultative des versions publiques sur GitHub. Téléchargement et installation manuels, sans vérification automatique des signatures.";
+"update.openRelease" = "Ouvrir la version";
+"update.close" = "Fermer";
+
+// Signed update interface
+"update.sparkleReady" = "Mises à jour signées via Sparkle";
+"update.sparkleTest" = "Test local de Sparkle – aucune source publique";
+"update.sparkleFooter" = "Vérification quotidienne facultative. Le flux appcast et le paquet sont vérifiés cryptographiquement. Installation après confirmation uniquement.";
+"update.policyRejected" = "Cette mise à jour ne respecte pas la politique de sécurité de MacFan Adaptive.";

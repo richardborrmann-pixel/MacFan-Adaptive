@@ -1,5 +1,9 @@
 import Foundation
 
+public enum InternalBatteryPresence: Sendable, Equatable {
+    case unknown, present, absent
+}
+
 /// Everything MacFan knows about the hardware at one moment.
 public struct HardwareSnapshot: Sendable {
     public var date: Date
@@ -16,15 +20,17 @@ public struct HardwareSnapshot: Sendable {
         readings.contains { $0.sensor.isIdentified && $0.sensor.category.isSafetyRelevant && $0.celsius.isFinite }
     }
     public var battery: BatteryInfo?
+    public var batteryPresence: InternalBatteryPresence
     /// Whole-system power draw in watts, where the SMC reports it (Apple Silicon).
     public var systemPower: Double?
 
-    public init(date: Date, readings: [SensorReading], fans: [FanStatus], battery: BatteryInfo?, systemPower: Double? = nil, reportedFanCount: Int? = nil) {
+    public init(date: Date, readings: [SensorReading], fans: [FanStatus], battery: BatteryInfo?, systemPower: Double? = nil, reportedFanCount: Int? = nil, batteryPresence: InternalBatteryPresence = .unknown) {
         self.date = date
         self.readings = readings
         self.fans = fans
         self.reportedFanCount = reportedFanCount
         self.battery = battery
+        self.batteryPresence = battery != nil ? .present : batteryPresence
         self.systemPower = systemPower
     }
 

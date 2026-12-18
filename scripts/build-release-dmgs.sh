@@ -3,15 +3,17 @@
 set -euo pipefail
 ROOT="$PWD"
 [[ -f "$ROOT/scripts/verify-app-architecture.sh" && -f "$ROOT/LICENSE" && -f "$ROOT/Resources/MadidiProjectLogo.png" ]] || { echo 'Run from the MacFan project root.' >&2; exit 1; }
-OUT="$ROOT/releases/dmg-publication"
+OUT="$ROOT/releases/dmg-beta2"
 ARCHES=(arm64)
-if [[ "${MACFAN_PACKAGE_INTEL:-0}" == 1 ]]; then ARCHES+=(x86_64); fi
+[[ "${MACFAN_PACKAGE_INTEL:-0}" != 1 ]] || { echo "Beta 2 packaging is ARM64 only pending Intel validation." >&2; exit 1; }
 mkdir -p "$OUT"
 for arch in "${ARCHES[@]}"; do
   bash scripts/verify-app-architecture.sh "releases/$arch/MacFan.app" "$arch"
   version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "releases/$arch/MacFan.app/Contents/Info.plist")
   [[ "$version" == 0.7.0 ]] || { echo "Unexpected version: $version" >&2; exit 1; }
-  [[ ! -e "$OUT/MacFan-Adaptive-0.7.0-beta.1-$arch.dmg" && ! -e "$OUT/MacFan-Adaptive-0.7.0-beta.1-$arch.dmg.sha256" ]] || { echo 'Output already exists; move previous DMG and checksum aside first.' >&2; exit 1; }
+  tag=$(/usr/libexec/PlistBuddy -c 'Print :MacFanAdaptiveReleaseTag' "releases/$arch/MacFan.app/Contents/Info.plist")
+  [[ "$tag" == v0.7.0-adaptive-beta.2 ]] || { echo "Unexpected release tag: $tag" >&2; exit 1; }
+  [[ ! -e "$OUT/MacFan-Adaptive-0.7.0-beta.2-$arch.dmg" && ! -e "$OUT/MacFan-Adaptive-0.7.0-beta.2-$arch.dmg.sha256" ]] || { echo 'Output already exists; move previous DMG and checksum aside first.' >&2; exit 1; }
 done
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/macfan-dmg.XXXXXX")
 MOUNT="$WORK/mount"
@@ -44,7 +46,7 @@ let image = NSImage(size: size, flipped: true) { _ in
         (s as NSString).draw(in: NSRect(x:x,y:y,width:w,height:pt*1.6), withAttributes: [.font:NSFont.systemFont(ofSize:pt,weight:weight), .foregroundColor:color,.paragraphStyle:p])
     }
     text("MacFan Adaptive", 0, 20, 660, 30, .semibold)
-    text("Free & Open Source  ·  0.7.0 Beta 1  ·  " + (arch == "arm64" ? "Apple Silicon" : "Intel"), 0, 61, 660, 13, .medium, muted)
+    text("Free & Open Source  ·  0.7.0 Beta 2  ·  " + (arch == "arm64" ? "Apple Silicon" : "Intel"), 0, 61, 660, 13, .medium, muted)
     text("Further development by Richard Borrmann",0,84,660,13,.regular,muted)
     muted.setStroke()
     let arrow = NSBezierPath(); arrow.lineWidth = 2.5
@@ -121,7 +123,7 @@ PY
   [[ -s "$MOUNT/.DS_Store" && -s "$MOUNT/.background/design.png" ]] || { echo 'Finder layout missing' >&2; exit 1; }
   hdiutil detach "$MOUNT" >/dev/null
   ATTACHED=0
-  NAME="MacFan-Adaptive-0.7.0-beta.1-$arch.dmg"
+  NAME="MacFan-Adaptive-0.7.0-beta.2-$arch.dmg"
   hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$WORK/$NAME" >/dev/null
   hdiutil verify "$WORK/$NAME" >/dev/null
   hdiutil attach "$WORK/$NAME" -readonly -nobrowse -mountpoint "$MOUNT" >/dev/null
@@ -134,7 +136,7 @@ PY
   (cd "$WORK" && shasum -a 256 "$NAME" > "$NAME.sha256")
 done
 for arch in "${ARCHES[@]}"; do
-  NAME="MacFan-Adaptive-0.7.0-beta.1-$arch.dmg"
+  NAME="MacFan-Adaptive-0.7.0-beta.2-$arch.dmg"
   mv "$WORK/$NAME" "$WORK/$NAME.sha256" "$OUT/"
 done
 (cd "$OUT" && shasum -a 256 -c ./*.dmg.sha256)

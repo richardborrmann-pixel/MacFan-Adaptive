@@ -28,7 +28,7 @@ let package = Package(
     ],
     dependencies: [
         // Self-updates for the app. Pinned exactly: the release workflow uses the same version's tools.
-        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0"),
     ],
     targets: [
         // Layout-exact C declarations for the AppleSMC user client, the private

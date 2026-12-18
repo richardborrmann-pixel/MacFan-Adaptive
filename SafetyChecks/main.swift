@@ -766,6 +766,98 @@ check("Identity: missing core name neutral", HardwareIdentity.coreDescription(to
 check("Identity: incomplete topology fallback", HardwareIdentity.coreDescription(total: 18, levels: [("Performance", 6), ("Efficiency", 4)]) == "18")
 check("Catalog: exact CPU label", SensorCatalog.classify(smcKey: "TC0P", model: "Mac17,7").nameTemplate == "CPU Proximity")
 check("Catalog: iMac Pro label preserved", SensorCatalog.classify(smcKey: "TC0P", model: "iMacPro1,1").nameTemplate == "CPU Proximity #")
+// MARK: Native battery charge limit (read-only fixtures; no real changes)
+func limitFixture(_ rows: String) -> BatteryChargeLimit {
+    BatteryChargeLimit.parse("Battery level limits:\n(\n" + rows + "\n)")
+}
+func limitRow(_ value: Int, terminated: Int = 0, reason: String = "manualChargeLimit") -> String {
+    "{ Terminated = \(terminated); chargeSocLimitReason = \(reason); chargeSocLimitSoc = \(value); }"
+}
+check("Battery limit: matching owners", limitFixture(limitRow(80) + "," + limitRow(80)) == .value(80))
+check("Battery limit: conflict", limitFixture(limitRow(80) + "," + limitRow(85)) == .conflicting)
+check("Battery limit: terminated ignored", limitFixture(limitRow(80) + "," + limitRow(85, terminated: 1)) == .value(80))
+check("Battery limit: other reason ignored", limitFixture(limitRow(85, reason: "other")) == .notReported)
+check("Battery limit: empty not 100", limitFixture("") == .notReported)
+check("Battery limit: explicit 100", limitFixture(limitRow(100)) == .value(100))
+check("Battery limit: invalid range", limitFixture(limitRow(75)) == .unavailable)
+check("Battery limit: malformed output", BatteryChargeLimit.parse("unknown") == .unavailable)
+check("Battery limit: missing terminated", limitFixture("{ chargeSocLimitReason = manualChargeLimit; chargeSocLimitSoc = 80; }") == .unavailable)
+check("Battery limit: conflict blocks change", !BatteryChargeLimit.conflicting.canRequestChange)
+let batteryFixture = BatteryInfo(properties: ["DesignCapacity": 6249, "AppleRawMaxCapacity": 6311, "Voltage": 13067, "InstantAmperage": NSNumber(value: UInt64(bitPattern: -1026)), "ExternalConnected": true, "IsCharging": false])
+check("Battery telemetry: signed current", batteryFixture?.amperage == -1.026)
+check("Battery telemetry: signed power", abs((batteryFixture?.power ?? 0) + 13.406742) < 0.000001)
+check("Battery telemetry: charging flag false", batteryFixture?.chargingReported == false)
+let missingBatteryFlags = BatteryInfo(properties: ["DesignCapacity": 5000])
+check("Battery telemetry: missing flag unknown", missingBatteryFlags?.chargingReported == nil)
+check("Battery telemetry: missing power unknown", missingBatteryFlags?.power == nil)
+let nestedBatteryFlags = BatteryInfo(properties: ["DesignCapacity": 5000, "ChargerData": ["IsCharging": true]])
+check("Battery telemetry: nested charging flag", nestedBatteryFlags?.chargingReported == true)
+
+check("Battery presence: empty unknown", HardwareSnapshot.empty.batteryPresence == .unknown)
+check("Battery presence: explicit absent", HardwareSnapshot(date: Date(), readings: [], fans: [], battery: nil, batteryPresence: .absent).batteryPresence == .absent)
+check("Battery presence: telemetry confirms presence", HardwareSnapshot(date: Date(), readings: [], fans: [], battery: batteryFixture).batteryPresence == .present)
+check("Updates: beta ordering", ReleaseVersion("v0.7.0-adaptive-beta.9")! < ReleaseVersion("v0.7.0-adaptive-beta.10")!)
+check("Updates: stable outranks beta", ReleaseVersion("v0.7.0-adaptive-beta.2")! < ReleaseVersion("v0.7.0")!)
+check("Updates: reject unknown tag", ReleaseVersion("v0.7.0-rc.1") == nil)
+check("Updates: reject zero beta", ReleaseVersion("v0.7.0-adaptive-beta.0") == nil)
+check("Updates: reject leading zeros", ReleaseVersion("v00.7.0") == nil)
+let releaseFixture = #"[{"tag_name":"v0.7.0-adaptive-beta.3","draft":false,"prerelease":true,"assets":[{"name":"MacFan-Adaptive-0.7.0-beta.3-arm64.dmg","state":"uploaded","size":100},{"name":"MacFan-Adaptive-0.7.0-beta.3-arm64.dmg.sha256","state":"uploaded","size":100}]}]"#
+let releases = try! JSONDecoder().decode([GitHubRelease].self, from: Data(releaseFixture.utf8))
+let installedBeta = ReleaseVersion("v0.7.0-adaptive-beta.2")!
+check("Updates: compatible beta", GitHubRelease.newest(in: releases, after: installedBeta, architecture: "arm64", includesBeta: true)?.beta == 3)
+check("Updates: exclude wrong architecture", GitHubRelease.newest(in: releases, after: installedBeta, architecture: "x86_64", includesBeta: true) == nil)
+check("Updates: stable channel excludes beta", GitHubRelease.newest(in: releases, after: installedBeta, architecture: "arm64", includesBeta: false) == nil)
+check("Updates: no downgrade", GitHubRelease.newest(in: releases, after: ReleaseVersion("v0.7.0-adaptive-beta.4")!, architecture: "arm64", includesBeta: true) == nil)
+let draftFixture = releaseFixture.replacingOccurrences(of: "\"draft\":false", with: "\"draft\":true")
+let draftReleases = try! JSONDecoder().decode([GitHubRelease].self, from: Data(draftFixture.utf8))
+check("Updates: draft ignored", GitHubRelease.newest(in: draftReleases, after: installedBeta, architecture: "arm64", includesBeta: true) == nil)
+let incompleteFixture = releaseFixture.replacingOccurrences(of: ".dmg.sha256", with: ".dmg.other")
+let incompleteReleases = try! JSONDecoder().decode([GitHubRelease].self, from: Data(incompleteFixture.utf8))
+check("Updates: checksum required", GitHubRelease.newest(in: incompleteReleases, after: installedBeta, architecture: "arm64", includesBeta: true) == nil)
+let sparkleBeta = ReleaseVersion("v0.7.0-adaptive-beta.2")!
+let sparkleStable = ReleaseVersion("v0.7.0")!
+func sparklePolicy(_ installed: ReleaseVersion = sparkleBeta, _ build: String = "2", id: String = SparkleUpdatePolicy.productionID,
+                   feed: String = SparkleUpdatePolicy.productionFeed, key: String = SparkleUpdatePolicy.productionKey) -> SparkleUpdatePolicy? {
+    SparkleUpdatePolicy(installed: installed, buildString: build, bundleID: id, feed: feed, publicKey: key)
+}
+let signedPolicy = sparklePolicy()!
+let nextAsset = "https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/download/v0.7.0-adaptive-beta.3/MacFan-Adaptive-0.7.0-beta.3-arm64.zip"
+func allowedSparkle(_ policy: SparkleUpdatePolicy = signedPolicy, version: String = "3", display: String = "0.7.0", type: String = "application", hardware: Set<String> = ["arm64"], asset: String = nextAsset, channel: String? = "beta", deltas: Bool = false, size: UInt64 = 10) -> Bool {
+    policy.permits(versionString: version, displayVersion: display, installationType: type, hardware: hardware,
+                   url: URL(string: asset), channel: channel, hasDeltas: deltas, contentLength: size)
+}
+check("Sparkle: dedicated production identity", !signedPolicy.isLocalTest)
+check("Sparkle: reject upstream feed", sparklePolicy(feed: "https://example.org/appcast.xml") == nil)
+check("Sparkle: reject foreign key", sparklePolicy(key: "other") == nil)
+check("Sparkle: reject unknown bundle", sparklePolicy(id: "example.org.other") == nil)
+check("Sparkle: reject malformed build", sparklePolicy(sparkleBeta, "02") == nil)
+check("Sparkle: accept compatible beta metadata", allowedSparkle())
+check("Sparkle: reject equal build", !allowedSparkle(version: "2"))
+check("Sparkle: reject malformed next build", !allowedSparkle(version: "03"))
+check("Sparkle: reject package metadata", !allowedSparkle(type: "package"))
+check("Sparkle: reject missing hardware requirement", !allowedSparkle(hardware: []))
+check("Sparkle: reject Intel", !allowedSparkle(hardware: ["x86_64"]))
+check("Sparkle: reject deltas", !allowedSparkle(deltas: true))
+check("Sparkle: reject empty archive", !allowedSparkle(size: 0))
+check("Sparkle: reject foreign archive URL", !allowedSparkle(asset: "https://example.org/file.zip"))
+check("Sparkle: reject untagged beta channel", !allowedSparkle(channel: nil))
+check("Sparkle: reject mismatched short version", !allowedSparkle(display: "0.8.0"))
+check("Sparkle: reject mismatched filename", !allowedSparkle(asset: nextAsset.replacingOccurrences(of: "-arm64.zip", with: "-x86_64.zip")))
+check("Sparkle: reject query on download URL", !allowedSparkle(asset: nextAsset + "?other=1"))
+check("Sparkle: accept DMG application update", allowedSparkle(asset: String(nextAsset.dropLast(3)) + "dmg"))
+check("Sparkle: stable rejects beta", !allowedSparkle(sparklePolicy(sparkleStable)!))
+check("Sparkle: beta accepts higher-build stable", allowedSparkle(asset: "https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/download/v0.7.0/MacFan-Adaptive-0.7.0-arm64.zip", channel: nil))
+check("Sparkle: reject semantic downgrade even with higher build", !allowedSparkle(asset: nextAsset.replacingOccurrences(of: "beta.3", with: "beta.1")))
+let localSparkleKey = Data(repeating: 42, count: 32).base64EncodedString()
+let localSparklePolicy = sparklePolicy(id: SparkleUpdatePolicy.testID, feed: SparkleUpdatePolicy.testFeed, key: localSparkleKey)!
+let localAsset = SparkleUpdatePolicy.testBase + "MacFan-Sparkle-Test-build3-arm64.zip"
+check("Sparkle: separate local test identity", localSparklePolicy.isLocalTest)
+check("Sparkle: local test accepts isolated update", allowedSparkle(localSparklePolicy, asset: localAsset))
+check("Sparkle: local test rejects production download", !allowedSparkle(localSparklePolicy))
+check("Sparkle: production rejects local download", !allowedSparkle(asset: localAsset))
+check("Sparkle: local test refuses production key", sparklePolicy(id: SparkleUpdatePolicy.testID, feed: SparkleUpdatePolicy.testFeed) == nil)
+check("Sparkle: production refuses test feed/key", sparklePolicy(feed: SparkleUpdatePolicy.testFeed, key: localSparkleKey) == nil)
+
 print("Hardware: \(HardwareControlPolicy.currentModel ?? "unknown"), fan writes allowed: \(HardwareControlPolicy.isAllowed)")
 
 print("")

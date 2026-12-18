@@ -348,3 +348,56 @@
 
 "project.madidi.support" = "Wesprzyj nasz projekt w Amazonii.";
 "project.madidi.website" = "Otwórz stronę projektu";
+
+/* Beta 2 battery management */
+"battery.management" = "Zarządzanie baterią";
+"battery.limit" = "Limit ładowania";
+"battery.refresh" = "Odśwież";
+"battery.desiredLimit" = "Żądany limit ładowania";
+"battery.activeLimit" = "Aktywny limit (macOS)";
+"battery.refreshLimit" = "Odczytaj ponownie aktywny limit ładowania z macOS";
+"battery.chooseLimit" = "Wybierz limit";
+"battery.apply" = "Zastosuj";
+"battery.applied" = "Limit ładowania potwierdzony.";
+"battery.notConfirmed" = "Nie potwierdzono zmiany. Sprawdź ustawienia baterii w macOS.";
+"battery.shortcutMissing" = "Aby zmienić limit, zainstaluj własny zaufany skrót „MacFan Adaptive Charge Limit”, a następnie odśwież.";
+"battery.appleManaged" = "Ładowaniem zarządza macOS.";
+"battery.limitNotReported" = "Brak odczytu";
+"battery.limitConflicting" = "Sprzeczne wartości";
+"battery.unknown" = "Niedostępne";
+"battery.status" = "Stan ładowania";
+"battery.charging" = "Ładowanie baterii";
+"battery.discharging" = "Rozładowywanie baterii";
+"battery.notCharging" = "Nie ładuje się";
+"battery.power" = "Moc baterii";
+"battery.voltage" = "Napięcie baterii";
+"battery.current" = "Prąd baterii";
+"battery.rawHealth" = "Rzeczywisty stosunek pojemności";
+"battery.systemPower" = "Pobór mocy Maca";
+
+/* Beta 2 guided shortcut setup */
+"battery.setup" = "Skonfiguruj limit ładowania";
+"battery.setupIntro" = "Jednorazowa konfiguracja w aplikacji Skróty Apple. Monitorowanie baterii działa bez tego skrótu.";
+"battery.setupStep1" = "Utwórz skrót o dokładnej nazwie podanej poniżej.";
+"battery.setupStep2" = "Dodaj wyłącznie czynność ustawiania limitu ładowania baterii.";
+"battery.setupStep3" = "W menu procentowym wybierz Zmienne, a następnie Dane wejściowe skrótu. Nie włączaj opcji do jutra.";
+"battery.setupStep4" = "W razie braku danych wejściowych wybierz zatrzymanie skrótu, zapisz go i wróć tutaj.";
+"battery.setupTrust" = "Używaj tylko skrótu utworzonego lub sprawdzonego przez siebie. Wykrywanie nazwy nie sprawdza jego zawartości.";
+"battery.setupOpen" = "Otwórz Skróty";
+"battery.setupCheck" = "Sprawdź konfigurację";
+"battery.setupOpenFailed" = "Nie udało się otworzyć aplikacji Skróty. Otwórz ją ręcznie.";
+
+"update.notChecked" = "Jeszcze nie sprawdzono";
+"update.checking" = "Sprawdzanie aktualizacji…";
+"update.noNewer" = "Nie znaleziono nowszej zgodnej wersji";
+"update.available" = "Dostępna nowa wersja";
+"update.failed" = "Nie udało się sprawdzić aktualizacji. Spróbuj później.";
+"update.footer" = "Opcjonalne codzienne sprawdzanie publicznych wydań w GitHub. Pobieranie i instalacja ręczne, bez automatycznej weryfikacji podpisów.";
+"update.openRelease" = "Otwórz wydanie";
+"update.close" = "Zamknij";
+
+// Signed update interface
+"update.sparkleReady" = "Podpisane aktualizacje przez Sparkle";
+"update.sparkleTest" = "Lokalny test Sparkle – bez publicznego źródła";
+"update.sparkleFooter" = "Opcjonalne codzienne sprawdzanie. Kanał appcast i pakiet są weryfikowane kryptograficznie. Instalacja wyłącznie po potwierdzeniu.";
+"update.policyRejected" = "Ta aktualizacja nie spełnia zasad bezpieczeństwa MacFan Adaptive.";

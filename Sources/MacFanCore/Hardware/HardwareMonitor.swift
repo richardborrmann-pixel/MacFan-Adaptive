@@ -19,6 +19,7 @@ public actor HardwareMonitor {
     private let fanControl: SMCFanControl<SMCConnection>?
     private var sensors: [Sensor]?
     private var battery: (date: Date, info: BatteryInfo?)?
+    private var batteryPresence: InternalBatteryPresence = .unknown
 
     public init() {
         let smc = try? SMCConnection()
@@ -33,13 +34,15 @@ public actor HardwareMonitor {
     public func snapshot(at date: Date = Date(), batteryRefreshInterval: TimeInterval = 5) -> HardwareSnapshot {
         let sensors = self.sensors ?? discover()
         let fanCount = try? fanControl?.fanCount()
+        let battery = readBattery(at: date, interval: batteryRefreshInterval)
         return HardwareSnapshot(
             date: date,
             readings: sensorProvider.read(sensors),
             fans: readFans(count: fanCount),
-            battery: readBattery(at: date, interval: batteryRefreshInterval),
+            battery: battery,
             systemPower: readSystemPower(),
-            reportedFanCount: fanCount
+            reportedFanCount: fanCount,
+            batteryPresence: batteryPresence
         )
     }
 
@@ -83,10 +86,14 @@ public actor HardwareMonitor {
 
     private func readBattery(at date: Date, interval: TimeInterval) -> BatteryInfo? {
         let interval = interval.isFinite ? min(max(interval, 5), 30) : 5
-        if let battery, (0..<interval).contains(date.timeIntervalSince(battery.date)) {
+        let cacheInterval = batteryPresence == .absent ? 300 : interval
+        if let battery, (0..<cacheInterval).contains(date.timeIntervalSince(battery.date)) {
             return battery.info
         }
-        let info = BatteryReader.read()
+        let result = BatteryReader.readWithPresence()
+        // A previously seen internal battery is not reclassified as absent by a transient lookup failure.
+        if result.presence == .present || batteryPresence != .present { batteryPresence = result.presence }
+        let info = result.info
         battery = (date, info)
         return info
     }
@@ -95,14 +102,23 @@ public actor HardwareMonitor {
 public enum BatteryReader {
     /// `nil` on Macs without a battery.
     public static func read() -> BatteryInfo? {
-        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
-        guard service != IO_OBJECT_NULL else { return nil }
-        defer { IOObjectRelease(service) }
+        readWithPresence().info
+    }
 
+    public static func readWithPresence() -> (presence: InternalBatteryPresence, info: BatteryInfo?) {
+        var iterator: io_iterator_t = IO_OBJECT_NULL
+        guard let matching = IOServiceMatching("AppleSmartBattery"),
+              IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS,
+              iterator != IO_OBJECT_NULL else { return (.unknown, nil) }
+        defer { IOObjectRelease(iterator) }
+        let service = IOIteratorNext(iterator)
+        guard service != IO_OBJECT_NULL else { return (IOIteratorIsValid(iterator) != 0 ? .absent : .unknown, nil) }
+        defer { IOObjectRelease(service) }
         var properties: Unmanaged<CFMutableDictionary>?
         guard IORegistryEntryCreateCFProperties(service, &properties, kCFAllocatorDefault, 0) == KERN_SUCCESS,
               let dictionary = properties?.takeRetainedValue() as? [String: Any]
-        else { return nil }
-        return BatteryInfo(properties: dictionary)
+        else { return (.present, nil) }
+        if let installed = dictionary["BatteryInstalled"] as? Bool, !installed { return (.absent, nil) }
+        return (.present, BatteryInfo(properties: dictionary))
     }
 }

@@ -14,7 +14,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 VERSION="${MACFAN_VERSION:-$(tr -d '[:space:]' < "$ROOT/version.txt")}"
-BUILD="${MACFAN_BUILD:-1}"
+BUILD="${MACFAN_BUILD:-2}"
 APP="$ROOT/build/MacFan.app"
 HELPER_ID="io.github.richardborrmann-pixel.MacFanAdaptive.helper"
 
@@ -64,12 +64,34 @@ if [[ "$ARCH" == x86_64 ]]; then
   mkdir -p "$APP/Contents/Library/LaunchDaemons"
   cp "Resources/$HELPER_ID.plist" "$APP/Contents/Library/LaunchDaemons/"
 fi
-# The fork must never advertise the upstream update feed or signing key.
-for key in SUFeedURL SUPublicEDKey SUScheduledCheckInterval; do
-  if /usr/libexec/PlistBuddy -c "Print :$key" "$APP/Contents/Info.plist" >/dev/null 2>&1; then
-    /usr/libexec/PlistBuddy -c "Delete :$key" "$APP/Contents/Info.plist"
-  fi
-done
+# Only allow the dedicated MacFan Adaptive ARM64 update infrastructure.
+PLIST="$APP/Contents/Info.plist"
+
+if [[ "$ARCH" == arm64 ]]; then
+  EXPECTED_FEED="https://raw.githubusercontent.com/richardborrmann-pixel/MacFan-Adaptive/main/updates/appcast-arm64.xml"
+  EXPECTED_KEY="Qq4uM66qUSNPcNZP0pSENZM2MDF9bnqDyz4eqLovcNs="
+
+  ACTUAL_FEED="$(/usr/libexec/PlistBuddy -c "Print :SUFeedURL" "$PLIST")"
+  ACTUAL_KEY="$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$PLIST")"
+
+  [[ "$ACTUAL_FEED" == "$EXPECTED_FEED" ]] || {
+    echo "ERROR: Unexpected Sparkle feed URL" >&2
+    exit 1
+  }
+
+  [[ "$ACTUAL_KEY" == "$EXPECTED_KEY" ]] || {
+    echo "ERROR: Unexpected Sparkle public key" >&2
+    exit 1
+  }
+
+  echo "PASS: MacFan Adaptive ARM64 update identity"
+else
+  for key in SUFeedURL SUPublicEDKey SUScheduledCheckInterval; do
+    if /usr/libexec/PlistBuddy -c "Print :$key" "$PLIST" >/dev/null 2>&1; then
+      /usr/libexec/PlistBuddy -c "Delete :$key" "$PLIST"
+    fi
+  done
+fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/MadidiProjectLogo.png "$APP/Contents/Resources/MadidiProjectLogo.png"
 ditto Resources/Licenses "$APP/Contents/Resources/Licenses"
