@@ -24,7 +24,7 @@ struct FansView: View {
                     ProfilePreviewCard()
                     ModePicker()
                     CoolingStatusBanner()
-                    if model.preferences.cooling.mode.requiresHelper && !model.helper.isReady {
+                    if !model.helper.isReady {
                         HelperSetupCard()
                     }
                     ModeDetail()

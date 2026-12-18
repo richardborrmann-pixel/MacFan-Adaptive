@@ -548,6 +548,52 @@ func runEngineTests() async {
 await runEngineTests()
 
 @MainActor
+func runInitialHelperTests() async {
+    let commander = EngineTestCommander()
+    commander.isReady = false
+    commander.failTarget = false
+    let engine = FanControlEngine(commander: commander)
+    let hardware = snapshot()
+    let auto = CoolingSettings()
+    var manual = CoolingSettings()
+    manual.mode = .max
+
+    await engine.update(settings: auto, snapshot: hardware)
+    await engine.update(settings: auto, snapshot: hardware)
+    check("Helper setup: initial automatic mode unconfirmed", engine.state == .needsHelper && commander.targets == 0 && commander.restores == 0)
+    await engine.update(settings: manual, snapshot: hardware)
+    let stillLocked: Bool
+    if case .failed = engine.state { stillLocked = true } else { stillLocked = false }
+    check("Helper setup: manual choice remains locked", stillLocked && commander.targets == 0)
+    commander.isReady = true
+    await engine.update(settings: auto, snapshot: hardware)
+    check("Helper setup: confirmed return clears latch", engine.state == .system && commander.restores == 1 && commander.targets == 0)
+    await engine.update(settings: manual, snapshot: hardware)
+    commander.isReady = false
+    await engine.update(settings: auto, snapshot: hardware)
+    await engine.update(settings: auto, snapshot: hardware)
+    let afterWriteLocked: Bool
+    if case .failed = engine.state { afterWriteLocked = true } else { afterWriteLocked = false }
+    check("Helper setup: helper loss after writes remains failure", afterWriteLocked && commander.targets == 2)
+
+    let missing = EngineTestCommander()
+    missing.isReady = false
+    let manualObserved = FanControlEngine(commander: missing)
+    var reported = hardware
+    reported.fans = hardware.fans.map {
+        FanStatus(index: $0.index, name: $0.name, currentRPM: $0.currentRPM,
+                  minimumRPM: $0.minimumRPM, maximumRPM: $0.maximumRPM,
+                  targetRPM: $0.targetRPM, isManual: true)
+    }
+    await manualObserved.update(settings: auto, snapshot: hardware)
+    await manualObserved.update(settings: auto, snapshot: reported)
+    let observedLocked: Bool
+    if case .failed = manualObserved.state { observedLocked = true } else { observedLocked = false }
+    check("Helper setup: observed manual mode preserves failure", observedLocked && missing.targets == 0)
+}
+await runInitialHelperTests()
+
+@MainActor
 final class StartProtectionTestClock {
     var now: TimeInterval = 1000
 }
@@ -794,6 +840,7 @@ let nestedBatteryFlags = BatteryInfo(properties: ["DesignCapacity": 5000, "Charg
 check("Battery telemetry: nested charging flag", nestedBatteryFlags?.chargingReported == true)
 
 check("Battery presence: empty unknown", HardwareSnapshot.empty.batteryPresence == .unknown)
+check("Battery presence: iMac Pro has no internal battery", BatteryReader.readWithPresence(model: "iMacPro1,1").presence == .absent)
 check("Battery presence: explicit absent", HardwareSnapshot(date: Date(), readings: [], fans: [], battery: nil, batteryPresence: .absent).batteryPresence == .absent)
 check("Battery presence: telemetry confirms presence", HardwareSnapshot(date: Date(), readings: [], fans: [], battery: batteryFixture).batteryPresence == .present)
 check("Updates: beta ordering", ReleaseVersion("v0.7.0-adaptive-beta.9")! < ReleaseVersion("v0.7.0-adaptive-beta.10")!)

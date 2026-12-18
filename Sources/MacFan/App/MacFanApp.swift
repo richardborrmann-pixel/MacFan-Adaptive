@@ -1,4 +1,5 @@
 import AppKit
+import SMCKit
 import SwiftUI
 import UserNotifications
 
@@ -13,9 +14,12 @@ struct MacFanApp: App {
                 .environment(model)
                 .environment(model.preferences)
                 .environment(\.locale, model.preferences.language.locale)
-                .frame(minWidth: 760, minHeight: 520)
+                .frame(minWidth: MainWindowLayout.minimumWidth,
+                       minHeight: MainWindowLayout.minimumHeight)
         }
-        .defaultSize(width: 960, height: max(520, (NSScreen.main?.visibleFrame.height ?? 760) * 0.9 - 32))
+        .defaultSize(width: MainWindowLayout.defaultWidth,
+                     height: max(MainWindowLayout.minimumHeight, (NSScreen.main?.visibleFrame.height ?? 760) * 0.9 - 32))
+        .windowResizability(.contentMinSize)
         .windowToolbarStyle(.unified)
         .commands {
             NavigationCommands()
@@ -55,6 +59,15 @@ struct MacFanApp: App {
                 .environment(\.locale, model.preferences.language.locale)
         }
     }
+}
+
+/// Extra space for the four control modes on the native iMac Pro. Monitoring-only
+/// Macs retain the existing dimensions, including the Apple Silicon release.
+enum MainWindowLayout {
+    static let usesWideLayout = HardwareControlPolicy.isAllowed
+    static let minimumWidth: CGFloat = usesWideLayout ? 1120 : 760
+    static let minimumHeight: CGFloat = usesWideLayout ? 760 : 520
+    static let defaultWidth: CGFloat = usesWideLayout ? 1200 : 960
 }
 
 enum WindowID {

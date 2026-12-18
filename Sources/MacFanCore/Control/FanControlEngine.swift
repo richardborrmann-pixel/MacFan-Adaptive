@@ -53,6 +53,9 @@ public final class FanControlEngine {
     @ObservationIgnored private var planner = CoolingPlanner()
     /// Starts `true` so a leftover manual state from a crash is cleared on the first tick.
     @ObservationIgnored private var mayBeControlling = true
+    /// The initial protective hand-back is pending, but no manual state or attempted
+    /// write has been observed in this session. This controls presentation only.
+    @ObservationIgnored private var initialHandbackPending = true
     @ObservationIgnored private var isSuspended = false
     @ObservationIgnored private var controlFailure: String?
     @ObservationIgnored private var updateInProgress = false
@@ -78,6 +81,12 @@ public final class FanControlEngine {
         adaptiveWaitingSeconds = nil
         startProtectionRemaining = Int(ceil(max(0, min(startProtectionDuration, startProtectionDeadline - uptime()))))
 
+        // Observe manual state even while a previous failure is latched.
+        if snapshot.fans.contains(where: \.isManual) {
+            mayBeControlling = true
+            initialHandbackPending = false
+        }
+
         if let failure = controlFailure {
             curveTemperature = nil
             let restored = await returnToSystem(keepingState: true)
@@ -85,6 +94,12 @@ public final class FanControlEngine {
             if settings.mode == .automatic, restored {
                 controlFailure = nil
                 state = .system
+            } else if initialHandbackPending, !commander.isReady,
+                      settings.mode == .automatic {
+                // Missing helper during the initial protective hand-back is setup
+                // pending, not proof of confirmed automatic control. Keep the
+                // failure latch and restoration obligation intact.
+                state = .needsHelper
             } else {
                 state = .failed(failure)
             }
@@ -99,9 +114,6 @@ public final class FanControlEngine {
                 state = .noData
             }
             return
-        }
-        if snapshot.fans.contains(where: \.isManual) {
-            mayBeControlling = true
         }
         let started = generation
 
@@ -142,6 +154,7 @@ public final class FanControlEngine {
                 return
             }
             mayBeControlling = true
+            initialHandbackPending = false
             do {
                 // Sent every tick even when unchanged: it doubles as the helper's heartbeat.
                 for fan in snapshot.fans {
@@ -197,11 +210,14 @@ public final class FanControlEngine {
         // obligation so a leftover manual state is cleared once the helper is ready.
         guard commander.isReady else {
             if !keepingState {
-                controlFailure = "Helper unavailable during return to macOS"
-                state = .needsHelper
+                let message = "Helper unavailable during return to macOS"
+                controlFailure = message
+                state = initialHandbackPending ? .needsHelper : .failed(message)
             }
             return false
         }
+        // Any actual restoration attempt must be verified, even if it fails.
+        initialHandbackPending = false
         do {
             try await commander.restoreSystemControl()
             mayBeControlling = false

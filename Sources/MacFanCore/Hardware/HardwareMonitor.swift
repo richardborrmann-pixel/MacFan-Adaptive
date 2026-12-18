@@ -105,7 +105,10 @@ public enum BatteryReader {
         readWithPresence().info
     }
 
-    public static func readWithPresence() -> (presence: InternalBatteryPresence, info: BatteryInfo?) {
+    public static func readWithPresence(model: String? = HardwareControlPolicy.currentModel) -> (presence: InternalBatteryPresence, info: BatteryInfo?) {
+        // This exact desktop model has no internal rechargeable battery.
+        // Do not infer the same from missing telemetry on unknown or portable Macs.
+        if model == "iMacPro1,1" { return (.absent, nil) }
         var iterator: io_iterator_t = IO_OBJECT_NULL
         guard let matching = IOServiceMatching("AppleSmartBattery"),
               IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS,

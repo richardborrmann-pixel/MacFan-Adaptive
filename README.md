@@ -1,3 +1,9 @@
+> **Experimental Intel edition — iMac Pro 2017**
+>
+> This branch contains the hardware-tested Intel Beta 2 source code.
+> See the [Intel compatibility and build documentation](docs/INTEL.md).
+> For Apple Silicon downloads, use the [main repository](https://github.com/richardborrmann-pixel/MacFan-Adaptive/tree/main).
+
 <p align="center">
   <img src="Resources/Icon/artwork.png" width="100" alt="MacFan icon">
 </p>
@@ -61,7 +67,7 @@ Localization is still being expanded; some screens may not yet be fully translat
 
 The deployment target is macOS 14 or later; this is not a guarantee of compatibility. The ARM64 beta was tested on a MacBook Pro with Apple M5 Max. See [tested hardware](docs/COMPATIBILITY.md).
 
-The automated safety-check suite passed 171 checks. These checks do not replace validation on individual Mac models. The Intel source includes experimental adaptive fan control restricted to the native iMacPro1,1. No Intel binary is offered in this beta; do not install its helper or use active control as part of this beta. The new bundle identity has not been validated on every supported system.
+The automated safety-check suite passed 177 checks. These checks do not replace validation on individual Mac models. The Intel source includes experimental adaptive fan control restricted to the native iMacPro1,1. Native Intel testing was completed on an iMac Pro 2017 running macOS 15.8.4. No public Intel installer is offered at this stage. The new bundle identity has not been validated on every supported system.
 
 ## Build and tests
 
@@ -73,11 +79,11 @@ swift run -c release macfan-safetycheck
 bash scripts/verify-app-architecture.sh build/MacFan.app arm64
 ```
 
-See [build instructions](docs/BUILDING.md). Intel cross-compilation is possible but is not a substitute for testing on Intel hardware.
+See [build instructions](docs/BUILDING.md). Native Intel validation has been completed on the iMac Pro 2017. See the [Intel documentation](docs/INTEL.md).
 
 ## Privacy and feedback
 
-Monitoring runs locally. Upstream updates are disabled. MacFan Adaptive provides opt-in update checks via its own signed GitHub update feed. Download and installation require user confirmation. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
+Monitoring runs locally. Upstream updates are disabled. The ARM64 edition provides opt-in update checks via its own signed GitHub update feed. Intel automatic updates are disabled. Download and installation require user confirmation. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
 
 ---
 

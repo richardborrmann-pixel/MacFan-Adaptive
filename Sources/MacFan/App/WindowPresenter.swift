@@ -28,12 +28,20 @@ final class WindowPresenter {
         !window.isMiniaturized && !window.isZoomed && !window.styleMask.contains(.fullScreen)
     }
 
-    private func fit(_ frame: NSRect, in visible: NSRect) -> NSRect {
-        let width = min(frame.width, visible.width)
-        let height = min(frame.height, visible.height)
+    private func fit(_ frame: NSRect, in visible: NSRect, minimumSize: NSSize = .zero) -> NSRect {
+        let width = min(max(frame.width, minimumSize.width), visible.width)
+        let height = min(max(frame.height, minimumSize.height), visible.height)
         return NSRect(x: min(max(frame.minX, visible.minX), visible.maxX - width),
                       y: min(max(frame.minY, visible.minY), visible.maxY - height),
                       width: width, height: height)
+    }
+
+    private func minimumFrameSize(for window: NSWindow) -> NSSize {
+        guard MainWindowLayout.usesWideLayout else { return .zero }
+        // SwiftUI specifies the content dimensions; saved frames include the title bar.
+        return window.frameRect(forContentRect: NSRect(
+            x: 0, y: 0, width: MainWindowLayout.minimumWidth,
+            height: MainWindowLayout.minimumHeight)).size
     }
 
     private func sizeMainWindowIfNeeded() {
@@ -49,14 +57,20 @@ final class WindowPresenter {
             }.flatMap { $0.visibleFrame.intersects(frame) ? $0 : nil }
         } ?? screen
         let visible = targetScreen.visibleFrame
-        let width = min(saved?.width ?? window.frame.width, visible.width)
-        let height = min(saved?.height ?? (visible.height * 0.9).rounded(), visible.height)
+        let minimumSize = minimumFrameSize(for: window)
+        let initialWidth = MainWindowLayout.usesWideLayout
+            ? window.frameRect(forContentRect: NSRect(x: 0, y: 0,
+                width: MainWindowLayout.defaultWidth, height: MainWindowLayout.minimumHeight)).width
+            : window.frame.width
+        let width = min(max(saved?.width ?? initialWidth, minimumSize.width), visible.width)
+        let height = min(max(saved?.height ?? (visible.height * 0.9).rounded(),
+                             minimumSize.height), visible.height)
         let centered = NSRect(x: visible.midX - width / 2, y: visible.midY - height / 2,
                               width: width, height: height)
         let proposed = saved.flatMap { visible.intersects($0) ? $0 : nil } ?? centered
         sizedWindow = window
         adjustingFrame = true
-        window.setFrame(fit(proposed, in: visible), display: true)
+        window.setFrame(fit(proposed, in: visible, minimumSize: minimumSize), display: true)
         adjustingFrame = false
         rememberFrame(window)
     }
@@ -69,7 +83,8 @@ final class WindowPresenter {
     private func fitMainWindowToScreen() {
         guard let window = mainWindow, sizedWindow === window, normalWindow(window),
               !adjustingFrame, !window.inLiveResize, let screen = window.screen else { return }
-        let frame = fit(window.frame, in: screen.visibleFrame)
+        let frame = fit(window.frame, in: screen.visibleFrame,
+                        minimumSize: minimumFrameSize(for: window))
         guard frame != window.frame else { return }
         adjustingFrame = true
         window.setFrame(frame, display: true)
