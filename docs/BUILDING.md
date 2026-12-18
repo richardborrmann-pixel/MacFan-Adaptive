@@ -22,6 +22,6 @@ Validated hardware: iMacPro1,1, macOS 15.8.4.
 177 automated safety checks passed.
 
 Active fan control remains experimental.
-The Intel automatic update mechanism is disabled.
+Intel supports optional GitHub release checks; downloads and installation remain manual. Sparkle updates are disabled for Intel.
 
 See [Intel documentation](INTEL.md).

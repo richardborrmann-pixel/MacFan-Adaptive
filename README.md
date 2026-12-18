@@ -14,9 +14,9 @@
 <p align="center"><a href="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases"><strong>Download for Apple Silicon (ARM64)</strong></a></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.webp">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.webp">
-  <img alt="MacFan Adaptive hardware monitoring overview" src="docs/screenshots/overview-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots-intel/overview-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots-intel/overview-light.webp">
+  <img alt="MacFan Adaptive hardware monitoring overview" src="docs/screenshots-intel/overview-light.webp">
 </picture>
 
 ## Download and installation
@@ -49,13 +49,13 @@ Run the command in the directory containing both downloaded files. Open the DMG 
 
 ## Screenshots
 
-| Sensor monitoring | Battery information |
+| Sensor monitoring | Adaptive fan control |
 | --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/sensors-dark.webp"><img src="docs/screenshots/sensors-light.webp" alt="Sensor monitoring" width="480"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/battery-dark.webp"><img src="docs/screenshots/battery-light.webp" alt="Battery information" width="480"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots-intel/sensors-dark.webp"><img src="docs/screenshots-intel/sensors-light.webp" alt="Sensor monitoring" width="480"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots-intel/fans-adaptive-dark.webp"><img src="docs/screenshots-intel/fans-adaptive-light.webp" alt="Adaptive fan control" width="480"></picture> |
 
-[View the complete light and dark mode screenshot gallery](docs/screenshots/README.md).
+[View the complete light and dark mode screenshot gallery](docs/screenshots-intel/README.md).
 
-Screenshots were captured on a MacBook Pro with Apple M5 Max. Sensor availability and readings vary by hardware.
+Screenshots were captured on an Intel iMac Pro 2017 (iMacPro1,1). Sensor availability and readings vary by hardware.
 
 ## Languages
 
@@ -83,7 +83,7 @@ See [build instructions](docs/BUILDING.md). Native Intel validation has been com
 
 ## Privacy and feedback
 
-Monitoring runs locally. Upstream updates are disabled. The ARM64 edition provides opt-in update checks via its own signed GitHub update feed. Intel automatic updates are disabled. Download and installation require user confirmation. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
+Monitoring runs locally. Upstream updates are disabled. The ARM64 edition provides opt-in update checks via its own signed GitHub update feed. Intel supports optional GitHub release checks; downloads and installation remain manual. Sparkle updates are disabled for Intel. Download and installation require user confirmation. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
 
 ---
 

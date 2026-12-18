@@ -49,7 +49,7 @@ iMacPro1,1 hardware model.
 
 Other Intel Macs have not been validated.
 
-The Intel automatic update mechanism is disabled.
+Intel supports optional GitHub release checks; downloads and installation remain manual. Sparkle updates are disabled for Intel.
 
 The privileged helper requires explicit authorization.
 
