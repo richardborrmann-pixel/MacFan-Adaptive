@@ -1,0 +1,31 @@
+<?xml version="1.0" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>MacFan</title>
+        <sparkle:bundleIdentifier>io.github.richardborrmann-pixel.MacFanAdaptive</sparkle:bundleIdentifier>
+        <item>
+            <title>0.7.0</title>
+            <pubDate>Fri, 18 Dec 2026 08:12:19 +0100</pubDate>
+            <sparkle:channel>beta</sparkle:channel>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="plain-text"><![CDATA[MacFan Adaptive 0.7.0 Beta 2 – Apple Silicon
+
+- Battery management: read and confirm the macOS charge limit; optional Shortcuts integration.
+- Improved battery telemetry and detection of hardware without a battery.
+- Adaptive window sizing and clearer battery charge-limit controls.
+- Signed update checks with Sparkle 2.11.0, including bundle identifier validation.
+- Seven interface languages; free and open source.
+
+macOS 14 or later; Apple Silicon only. Monitoring, no manual fan control on ARM64. Ad-hoc signed, not notarized. Beta software.
+]]></description>
+            <enclosure url="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/download/v0.7.0-adaptive-beta.2/MacFan-Adaptive-0.7.0-beta.2-arm64.zip" length="3637153" type="application/octet-stream" sparkle:edSignature="dehay7dUsEXUZWb+dxz30JKsp/FzsU+ca3MWHM39jYAXDv45IRzBuPqve55KrM4VZnmixVhkj6J5TVhr+O/TAA=="></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: +g32tx96HzXEqJxv0sYMUPBNqP2GjvB14kDrVMAtT2vdEIXmNYO8eIcJwKLtRFxTESmF0gDSNOX3xiqcDFQJDA==
+length: 1963
+-->
