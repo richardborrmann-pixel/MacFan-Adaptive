@@ -1,6 +1,6 @@
 # Screenshot gallery
 
-MacFan Adaptive 0.7.0 Beta 1 on MacBook Pro with Apple M5 Max. Sensor availability and readings vary by model and workload.
+MacFan Adaptive 0.7.0 Beta 2 on MacBook Pro with Apple M5 Max. Sensor availability and readings vary by model and workload.
 
 ## Overview
 
@@ -20,13 +20,17 @@ MacFan Adaptive 0.7.0 Beta 1 on MacBook Pro with Apple M5 Max. Sensor availabili
 | --- | --- |
 | ![Fans (monitoring only) in light mode](fans-light.webp) | ![Fans (monitoring only) in dark mode](fans-dark.webp) |
 
-## Battery
+## Battery and charge-limit management
+
+The desired charge limit and the active macOS charge limit are displayed side by side. Charging remains managed by macOS.
 
 | Light mode | Dark mode |
 | --- | --- |
 | ![Battery in light mode](battery-light.webp) | ![Battery in dark mode](battery-dark.webp) |
 
-## General settings
+## General settings and signed updates
+
+Beta 2 includes optional daily update checks and signed updates via Sparkle. Installation requires confirmation.
 
 | Light mode | Dark mode |
 | --- | --- |
@@ -43,7 +47,3 @@ MacFan Adaptive 0.7.0 Beta 1 on MacBook Pro with Apple M5 Max. Sensor availabili
 | Light mode | Dark mode |
 | --- | --- |
 | ![CSV logging in light mode](logging-light.webp) | ![CSV logging in dark mode](logging-dark.webp) |
-
-## Overview with sidebar hidden
-
-![Overview with sidebar hidden](overview-compact-dark.webp)
