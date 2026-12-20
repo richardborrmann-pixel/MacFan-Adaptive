@@ -6,26 +6,35 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:bundleIdentifier>io.github.richardborrmann-pixel.MacFanAdaptive</sparkle:bundleIdentifier>
         <item>
             <title>0.7.0</title>
-            <pubDate>Fri, 18 Dec 2026 08:12:19 +0100</pubDate>
+            <pubDate>Sun, 20 Dec 2026 19:06:24 +0100</pubDate>
             <sparkle:channel>beta</sparkle:channel>
-            <sparkle:version>2</sparkle:version>
+            <sparkle:version>7</sparkle:version>
             <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description sparkle:format="plain-text"><![CDATA[MacFan Adaptive 0.7.0 Beta 2 – Apple Silicon
+            <description sparkle:format="plain-text"><![CDATA[MacFan Adaptive 0.7.0 Beta 3 - Apple Silicon
 
-- Battery management: read and confirm the macOS charge limit; optional Shortcuts integration.
-- Improved battery telemetry and detection of hardware without a battery.
-- Adaptive window sizing and clearer battery charge-limit controls.
-- Signed update checks with Sparkle 2.11.0, including bundle identifier validation.
-- Seven interface languages; free and open source.
+- Selva Learning: measurement-based cooling and battery reference learning.
+- Interactive rainforest landscapes with progressive milestones.
+- Passive fan operating profiles and speed stability diagnostics.
+- Battery capacity reference measurements and local comparisons.
+- Improved window management and responsive fan cards.
+- Reduced display resource consumption and adaptive monitoring.
+- Seven interface languages: English, German, Spanish, French,
+  Italian, Polish and Brazilian Portuguese.
+- Local measurement history and signed Sparkle updates.
 
-macOS 14 or later; Apple Silicon only. Monitoring, no manual fan control on ARM64. Ad-hoc signed, not notarized. Beta software.
+Learning progress is not a measurement of component wear,
+dust accumulation or remaining lifetime.
+
+macOS 14 or later; Apple Silicon only.
+Monitoring only: fan control remains with macOS.
+Ad-hoc signed, not notarized. Beta software.
 ]]></description>
-            <enclosure url="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/download/v0.7.0-adaptive-beta.2/MacFan-Adaptive-0.7.0-beta.2-arm64.zip" length="3637153" type="application/octet-stream" sparkle:edSignature="dehay7dUsEXUZWb+dxz30JKsp/FzsU+ca3MWHM39jYAXDv45IRzBuPqve55KrM4VZnmixVhkj6J5TVhr+O/TAA=="></enclosure>
+            <enclosure url="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/download/v0.7.0-adaptive-beta.3/MacFan-Adaptive-0.7.0-beta.3-arm64.zip" length="15915998" type="application/octet-stream" sparkle:edSignature="4u2y8eyKG0b621gZhQlfBYA5qCfnPdUhtMb90YoQanoksQvDCvD92F6uzBu0wiTsGenBqecMjuFU4Ige+U8sCQ=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: +g32tx96HzXEqJxv0sYMUPBNqP2GjvB14kDrVMAtT2vdEIXmNYO8eIcJwKLtRFxTESmF0gDSNOX3xiqcDFQJDA==
-length: 1963
+edSignature: ga2VZpWwhvR+HXhfn9Kb3d9ji+PgLihPjB645vsbnKxBljVIu/fMuSkhixKto3OF9HgsaJFs//zQAr/ZN9HXAw==
+length: 2249
 -->
