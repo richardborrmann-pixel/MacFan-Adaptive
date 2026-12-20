@@ -77,6 +77,23 @@ privileged fan-control helper.
 German, English, Spanish, French, Italian, Polish and Brazilian
 Portuguese.
 
+## Screenshots
+
+MacFan Adaptive Beta 3 on Apple Silicon.
+
+| System overview | Hardware sensors |
+| --- | --- |
+| ![System overview](docs/screenshots/overview-dark.webp) | ![Hardware sensors](docs/screenshots/sensors-light.webp) |
+
+| Fan diagnostics and Selva Learning | Battery management |
+| --- | --- |
+| ![Fan diagnostics under load](docs/screenshots/fans-light.webp) | ![Battery management](docs/screenshots/battery-dark.webp) |
+
+The fan diagnostics screenshot shows a demanding workload.
+Fan control remains with macOS on Apple Silicon.
+
+**[View the complete gallery — 20 screenshots](docs/screenshots/README.md)**
+
 ## Compatibility
 
 The deployment target is macOS 14 or later. This does not guarantee

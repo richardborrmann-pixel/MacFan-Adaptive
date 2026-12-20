@@ -1,49 +1,101 @@
-# Screenshot gallery
+# MacFan Adaptive — Beta 3 Screenshots
 
-MacFan Adaptive 0.7.0 Beta 2 on MacBook Pro with Apple M5 Max. Sensor availability and readings vary by model and workload.
+Version 0.7.0-adaptive-beta.3 (Build 7)
 
-## Overview
+Actual screenshots from a MacBook Pro with M5 Max, running the public Apple Silicon release.
 
-| Light mode | Dark mode |
+The application is shown in English, in both Light and Dark appearance.
+
+On Apple Silicon, fan control remains with macOS.
+
+Selva Learning progress represents measurement availability, not component health, wear or remaining lifetime.
+
+[Download Beta 3](https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/tag/v0.7.0-adaptive-beta.3)
+
+## System overview
+
+Live temperatures, component summaries, power consumption and CPU activity.
+
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![Overview in light mode](overview-light.webp) | ![Overview in dark mode](overview-dark.webp) |
+| ![System overview — Light](overview-light.webp) | ![System overview — Dark](overview-dark.webp) |
 
-## Sensors
+## Temperature warnings
 
-| Light mode | Dark mode |
+Temperature warnings captured during a demanding workload. MacFan thresholds are distinct from macOS thermal pressure.
+
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![Sensors in light mode](sensors-light.webp) | ![Sensors in dark mode](sensors-dark.webp) |
+| ![Temperature warnings — Light](overview-critical-light.webp) | ![Temperature warnings — Dark](overview-critical-dark.webp) |
 
-## Fans (monitoring only)
+## Hardware sensors
 
-| Light mode | Dark mode |
+Detailed sensor readings and individual temperature histories.
+
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![Fans (monitoring only) in light mode](fans-light.webp) | ![Fans (monitoring only) in dark mode](fans-dark.webp) |
+| ![Hardware sensors — Light](sensors-light.webp) | ![Hardware sensors — Dark](sensors-dark.webp) |
 
-## Battery and charge-limit management
+## Sensors under load
 
-The desired charge limit and the active macOS charge limit are displayed side by side. Charging remains managed by macOS.
+Temperature changes and colour-coded sensor readings under load.
 
-| Light mode | Dark mode |
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![Battery in light mode](battery-light.webp) | ![Battery in dark mode](battery-dark.webp) |
+| ![Sensors under load — Light](sensors-high-temperature-light.webp) | ![Sensors under load — Dark](sensors-high-temperature-dark.webp) |
 
-## General settings and signed updates
+## Running fans and Selva Learning
 
-Beta 2 includes optional daily update checks and signed updates via Sparkle. Installation requires confirmation.
+Measured fan speeds, SMC targets, passive diagnostics and cooling reference learning.
 
-| Light mode | Dark mode |
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![General settings in light mode](settings-light.webp) | ![General settings in dark mode](settings-dark.webp) |
+| ![Running fans and Selva Learning — Light](fans-light.webp) | ![Running fans and Selva Learning — Dark](fans-dark.webp) |
+
+## Stopped fans
+
+Idle fan monitoring while macOS retains automatic fan control.
+
+| Light Mode | Dark Mode |
+| --- | --- |
+| ![Stopped fans — Light](fans-stopped-light.webp) | ![Stopped fans — Dark](fans-stopped-dark.webp) |
+
+## Battery and Selva Learning
+
+Battery condition, charge-limit information and local battery reference learning.
+
+| Light Mode | Dark Mode |
+| --- | --- |
+| ![Battery and Selva Learning — Light](battery-light.webp) | ![Battery and Selva Learning — Dark](battery-dark.webp) |
+
+## General settings
+
+Language, menu bar, learning landscape, refresh interval and signed Sparkle updates.
+
+| Light Mode | Dark Mode |
+| --- | --- |
+| ![General settings — Light](settings-light.webp) | ![General settings — Dark](settings-dark.webp) |
 
 ## Temperature alerts
 
-| Light mode | Dark mode |
+Configurable temperature notifications.
+
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![Temperature alerts in light mode](alerts-light.webp) | ![Temperature alerts in dark mode](alerts-dark.webp) |
+| ![Temperature alerts — Light](alerts-light.webp) | ![Temperature alerts — Dark](alerts-dark.webp) |
 
 ## CSV logging
 
-| Light mode | Dark mode |
+Optional local recording of temperatures and fan speeds.
+
+| Light Mode | Dark Mode |
 | --- | --- |
-| ![CSV logging in light mode](logging-light.webp) | ![CSV logging in dark mode](logging-dark.webp) |
+| ![CSV logging — Light](logging-light.webp) | ![CSV logging — Dark](logging-dark.webp) |
+
+---
+
+Selva Learning is inspired by the biodiversity of Bolivia's Madidi National Park and the Madidi Kullpana Ecolodge project.
+
+[Madidi Kullpana Ecolodge](https://madidi-kullpana-ecolodge.info/)
+
+[Back to MacFan Adaptive](../../README.md)
