@@ -332,6 +332,45 @@ struct CoolingComparisonTests {
         log((7...20).map { ($0, load, usual.rise, usual.rpm) } + (0...4).map { ($0, load, recent.rise, recent.rpm) })
     }
 
+    @Test func `learning starts at zero`() {
+        let progress = CoolingLog().learningProgress(under: .macOS, now: now, calendar: calendar)
+        #expect(progress.percent == 0)
+        #expect(progress.comparison == nil)
+    }
+
+    @Test func `early data contributes before a comparison exists`() {
+        let progress = log((0...1).map { ($0, 12, 30, 2000) })
+            .learningProgress(under: .macOS, now: now, calendar: calendar)
+        #expect(progress.recentDays == 2)
+        #expect(progress.usualDays == 0)
+        #expect(progress.overlapMinutes == 0)
+        #expect(progress.percent > 0 && progress.percent < 100)
+    }
+
+    @Test func `ready progress matches the actual comparison`() {
+        let data = weeks(usual: (30, 2000), recent: (31, 2050))
+        let progress = data.learningProgress(under: .macOS, now: now, calendar: calendar)
+        #expect(progress.percent == 100)
+        #expect(progress.comparison != nil)
+        #expect(progress.comparison == data.comparison(under: .macOS, now: now, calendar: calendar))
+        #expect(progress.overlapMinutes == CoolingLog.minimumOverlapMinutes)
+    }
+
+    @Test func `no comparable workload cannot reach 100 percent`() {
+        let data = log((7...20).map { ($0, 8, 30, 2000) } + (0...4).map { ($0, 40, 60, 5000) })
+        let progress = data.learningProgress(under: .macOS, now: now, calendar: calendar)
+        #expect(progress.overlapMinutes == 0)
+        #expect(progress.percent < 100)
+        #expect(progress.comparison == nil)
+    }
+
+    @Test func `learning does not pool controllers`() {
+        let curve = CoolingController.curve(CurvePreset.quiet.curve!, source: .hottestCPU)
+        let progress = weeks(usual: (30, 2000), recent: (30, 2000))
+            .learningProgress(under: curve, now: now, calendar: calendar)
+        #expect(progress.percent == 0)
+    }
+
     @Test func `nothing to say until there are enough days`() {
         let tooNew = log((0...5).map { ($0, 12, 30, 2000) })
         #expect(tooNew.comparison(under: .macOS, now: now, calendar: calendar) == nil)

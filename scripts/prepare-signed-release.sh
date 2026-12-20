@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Prepare a local, signed ARM64 Beta 2 release. No upload, no key export.
+# Prepare a local, signed ARM64 Beta 3 release. No upload, no key export.
 set -euo pipefail
 ROOT="$PWD"
 [[ "$(uname -m)" == arm64 && "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" != 1 ]]
 [[ -f Package.swift && -f scripts/build-app.sh && -f scripts/build-release-dmgs.sh ]]
-[[ "$(git branch --show-current)" == development-beta2 ]] || { echo 'Wrong branch.' >&2; exit 1; }
+[[ "$(git branch --show-current)" == development-beta3-menubar ]] || { echo 'Wrong branch.' >&2; exit 1; }
 [[ -z "$(git status --porcelain)" ]] || { echo 'Commit reviewed changes first; working tree must be clean.' >&2; exit 1; }
 COMMIT="$(git rev-parse HEAD)"
-TAG=v0.7.0-adaptive-beta.2
+TAG=v0.7.0-adaptive-beta.3
 VERSION=0.7.0
-BUILD=2
-STEM=MacFan-Adaptive-0.7.0-beta.2-arm64
+BUILD=7
+STEM=MacFan-Adaptive-0.7.0-beta.3-arm64
 ACCOUNT=MacFan-Adaptive
 PUB='Qq4uM66qUSNPcNZP0pSENZM2MDF9bnqDyz4eqLovcNs='
 PREFIX="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases/download/$TAG/"
@@ -21,7 +21,7 @@ import json, plistlib
 p=next(x for x in json.load(open('Package.resolved'))['pins'] if x['identity']=='sparkle')
 assert p['state']['version']=='2.11.0' and p['state']['revision']=='bef2743ccad93e1c04e70c44cd80252d90d2637f'
 d=plistlib.load(open('Resources/Info.plist','rb'))
-assert d['MacFanAdaptiveReleaseTag']=='v0.7.0-adaptive-beta.2'
+assert d['MacFanAdaptiveReleaseTag']=='v0.7.0-adaptive-beta.3'
 assert d['SURequireFeedBundleIdentifier'] is True and d['SURequireSignedFeed'] is True
 assert d['SUVerifyUpdateBeforeExtraction'] is True and d['SUAllowsPackageUpdates'] is False
 PY
@@ -29,17 +29,36 @@ PY
 [[ "$("$TOOLS/generate_keys" --account "$ACCOUNT" -p)" == "$PUB" ]] || { echo 'Wrong production signing key.' >&2; exit 1; }
 # Release directory is unique, never overwrite a release package.
 mkdir -p releases
-OUT="$(mktemp -d "$ROOT/releases/beta2-signed-XXXXXX")"
+OUT="$(mktemp -d "$ROOT/releases/beta3-signed-XXXXXX")"
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/macfan-release.XXXXXX")"
 cleanup() { rm -rf "$STAGE"; }
 trap cleanup EXIT
 mkdir "$OUT/feed" "$OUT/downloads"
 printf '%s\n' "$COMMIT" > "$OUT/source-commit.txt"
-echo "=== BUILD ==="
-MACFAN_BUILD="$BUILD" MACFAN_VERSION="$VERSION" CONFIG=release SIGN_IDENTITY=- make app-arm64
-bash scripts/verify-app-architecture.sh build/MacFan.app arm64
+echo "=== VERIFIED RELEASE CANDIDATE ==="
 APP="$ROOT/build/MacFan.app"
 INFO="$APP/Contents/Info.plist"
+
+[[ -f "$ROOT/build/release-candidate-commit.txt" ]]
+[[ -f "$ROOT/build/release-candidate-cdhash.txt" ]]
+
+[[ "$(cat "$ROOT/build/release-candidate-commit.txt")" == "$COMMIT" ]] || {
+    echo 'Release candidate source commit mismatch.' >&2
+    exit 1
+}
+
+bash scripts/verify-app-architecture.sh "$APP" arm64
+
+APP_HASH="$(codesign -dv --verbose=4 "$APP" 2>&1 | sed -n 's/^CDHash=//p')"
+
+[[ -n "$APP_HASH" && "$APP_HASH" == "$(cat "$ROOT/build/release-candidate-cdhash.txt")" ]] || {
+    echo 'Release candidate CDHash mismatch.' >&2
+    exit 1
+}
+
+printf '%s\n' "$APP_HASH" > "$OUT/app-cdhash.txt"
+
+echo "PASS: Exact recorded release candidate selected."
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$INFO")" == "$BUILD" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO")" == "$VERSION" ]]
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :MacFanAdaptiveReleaseTag' "$INFO")" == "$TAG" ]]
@@ -64,21 +83,30 @@ cp LICENSE "$DMGROOT/"
 cp Resources/MadidiProjectLogo.png Resources/AppIcon.icns "$DMGROOT/Resources/"
 ditto "$APP" "$DMGROOT/releases/arm64/MacFan.app"
 (cd "$DMGROOT" && MACFAN_PACKAGE_INTEL=0 bash scripts/build-release-dmgs.sh)
-cp "$DMGROOT/releases/dmg-beta2/$STEM.dmg" "$OUT/downloads/"
+cp "$DMGROOT/releases/dmg-beta3/$STEM.dmg" "$OUT/downloads/"
 hdiutil verify "$OUT/downloads/$STEM.dmg"
 rm -rf "$DMGROOT"
 # Sign only the already verified ZIP and the appcast in this fresh directory.
 echo '=== SIGNED FEED ==='
 cat > "$OUT/feed/$STEM.txt" <<'NOTES'
-MacFan Adaptive 0.7.0 Beta 2 – Apple Silicon
+MacFan Adaptive 0.7.0 Beta 3 - Apple Silicon
 
-- Battery management: read and confirm the macOS charge limit; optional Shortcuts integration.
-- Improved battery telemetry and detection of hardware without a battery.
-- Adaptive window sizing and clearer battery charge-limit controls.
-- Signed update checks with Sparkle 2.11.0, including bundle identifier validation.
-- Seven interface languages; free and open source.
+- Selva Learning: measurement-based cooling and battery reference learning.
+- Interactive rainforest landscapes with progressive milestones.
+- Passive fan operating profiles and speed stability diagnostics.
+- Battery capacity reference measurements and local comparisons.
+- Improved window management and responsive fan cards.
+- Reduced display resource consumption and adaptive monitoring.
+- Seven interface languages: English, German, Spanish, French,
+  Italian, Polish and Brazilian Portuguese.
+- Local measurement history and signed Sparkle updates.
 
-macOS 14 or later; Apple Silicon only. Monitoring, no manual fan control on ARM64. Ad-hoc signed, not notarized. Beta software.
+Learning progress is not a measurement of component wear,
+dust accumulation or remaining lifetime.
+
+macOS 14 or later; Apple Silicon only.
+Monitoring only: fan control remains with macOS.
+Ad-hoc signed, not notarized. Beta software.
 NOTES
 SIG="$("$TOOLS/sign_update" --account "$ACCOUNT" -p "$ZIP")"
 "$TOOLS/sign_update" --account "$ACCOUNT" --verify "$ZIP" "$SIG"
@@ -93,7 +121,7 @@ root=ET.parse(sys.argv[1]).getroot(); channel=root.find('channel'); assert chann
 assert channel.findtext('s:bundleIdentifier',namespaces=ns)=='io.github.richardborrmann-pixel.MacFanAdaptive'
 items=channel.findall('item'); assert len(items)==1
 item=items[0]; enc=item.find('enclosure'); zipfile=Path(sys.argv[2]); assert enc is not None
-for key,value in {'version':'2','shortVersionString':'0.7.0','channel':'beta','hardwareRequirements':'arm64','minimumSystemVersion':'14.0'}.items():
+for key,value in {'version':'7','shortVersionString':'0.7.0','channel':'beta','hardwareRequirements':'arm64','minimumSystemVersion':'14.0'}.items():
     assert item.findtext('s:'+key,namespaces=ns)==value, key
 assert item.find('s:deltas',ns) is None
 assert enc.attrib['url']==sys.argv[4]+zipfile.name
@@ -106,5 +134,5 @@ cp "$ZIP" "$OUT/downloads/"
 (cd "$OUT/downloads" && shasum -a 256 "$STEM.zip" > "$STEM.zip.sha256" && shasum -a 256 "$STEM.dmg" > "$STEM.dmg.sha256" && shasum -a 256 -c "$STEM.zip.sha256" && shasum -a 256 -c "$STEM.dmg.sha256")
 "$TOOLS/sign_update" --account "$ACCOUNT" --verify "$OUT/downloads/$STEM.zip" "$SIG"
 [[ "$(git rev-parse HEAD)" == "$COMMIT" && -z "$(git status --porcelain)" ]]
-printf 'PASS: Local beta 2 release prepared, not published.\nOutput: %s\n' "$OUT"
+printf 'PASS: Local beta 3 release prepared, not published.\nOutput: %s\n' "$OUT"
 ls -lh "$OUT/downloads" "$FEED"

@@ -13,6 +13,7 @@ struct BatteryView: View {
                     if BatteryChargeLimitService.supportedPlatform {
                         BatteryChargeLimitCard(reading: $chargeLimit)
                     }
+                    BatteryLearningCard(battery: battery)
                     BatteryFacts(battery: battery, temperature: temperature(of: battery), systemPower: model.snapshot.systemPower, chargeLimit: chargeLimit)
                 }
                 .padding(Theme.Spacing.xl)

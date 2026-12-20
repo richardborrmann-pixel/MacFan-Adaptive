@@ -326,6 +326,26 @@ public struct CoolingComparison: Hashable, Sendable {
     }
 }
 
+/// Progress toward the same data requirements used for a cooling comparison.
+public struct CoolingLearningProgress: Hashable, Sendable {
+    public let usualDays: Int
+    public let recentDays: Int
+    public let overlapMinutes: Int
+    public let comparison: CoolingComparison?
+
+    /// Equal contributions from three independently capped data requirements.
+    /// 100 is reserved for an available comparison, never a hardware-health score.
+    public var percent: Int {
+        if comparison != nil { return 100 }
+        let fractions = [
+            min(1, max(0, Double(usualDays) / Double(CoolingLog.minimumUsualDays))),
+            min(1, max(0, Double(recentDays) / Double(CoolingLog.minimumRecentDays))),
+            min(1, max(0, Double(overlapMinutes) / Double(CoolingLog.minimumOverlapMinutes)))
+        ]
+        return min(99, Int((fractions.reduce(0, +) / 3 * 100).rounded(.down)))
+    }
+}
+
 extension CoolingLog {
     /// The last `recentDays` against everything before them.
     public static let recentDays = 7
@@ -339,9 +359,17 @@ extension CoolingLog {
     /// `nil` while there isn't enough to compare: about ten days of normal use under one
     /// controller, with the recent days doing some of the same kinds of work as before.
     public func comparison(under controller: CoolingController, now: Date = Date(), calendar: Calendar = .current) -> CoolingComparison? {
+        learningProgress(under: controller, now: now, calendar: calendar).comparison
+    }
+
+    /// The same evaluation as comparison(), including partial progress before it is ready.
+    /// Days and overlapping workload bands are recalculated as the observation window moves.
+    public func learningProgress(under controller: CoolingController, now: Date = Date(), calendar: Calendar = .current) -> CoolingLearningProgress {
         let key = controller.key
         let today = calendar.startOfDay(for: now)
-        guard let recentStart = calendar.date(byAdding: .day, value: -(Self.recentDays - 1), to: today) else { return nil }
+        guard let recentStart = calendar.date(byAdding: .day, value: -(Self.recentDays - 1), to: today) else {
+            return CoolingLearningProgress(usualDays: 0, recentDays: 0, overlapMinutes: 0, comparison: nil)
+        }
         let ours = entries.filter { $0.controller == key }
         let recent = ours.filter { $0.day >= recentStart }
         let usual = ours.filter { $0.day < recentStart }
@@ -350,7 +378,6 @@ extension CoolingLog {
             Dictionary(grouping: entries, by: \.day).values.filter { $0.map(\.minutes).reduce(0, +) >= 10 }.count
         }
         let recentDays = days(recent), usualDays = days(usual)
-        guard recentDays >= Self.minimumRecentDays, usualDays >= Self.minimumUsualDays else { return nil }
 
         struct Band { var minutes = 0, rise = 0.0, rpmMinutes = 0, rpm = 0.0 }
         func bands(_ entries: [Entry]) -> [Int: Band] {
@@ -379,12 +406,17 @@ extension CoolingLog {
                 }
             }
         }
-        guard weight >= Double(Self.minimumOverlapMinutes) else { return nil }
-        return CoolingComparison(
+        let ready = recentDays >= Self.minimumRecentDays && usualDays >= Self.minimumUsualDays &&
+            weight >= Double(Self.minimumOverlapMinutes)
+        let comparison = ready ? CoolingComparison(
             riseChange: riseChange / weight,
             rpmChange: rpmWeight >= Double(Self.minimumOverlapMinutes) ? rpmChange / rpmWeight : nil,
             recentDays: recentDays,
             usualDays: usualDays
+        ) : nil
+        return CoolingLearningProgress(
+            usualDays: usualDays, recentDays: recentDays,
+            overlapMinutes: Int(min(weight, Double(Self.minimumOverlapMinutes))), comparison: comparison
         )
     }
 }

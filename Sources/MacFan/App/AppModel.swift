@@ -52,6 +52,42 @@ final class AppModel {
         return value
     }
 
+    /// Progress of the controller actually driving the fans, cached for visible UI only.
+    /// Fixed/max control has no learning controller while MacFan is driving the fans.
+    var coolingLearningProgress: CoolingLearningProgress? {
+        _ = displayRevision
+        let controller: CoolingController? = if case .controlling = cooling.state {
+            preferences.cooling.learningController
+        } else { .macOS }
+        guard let controller else { return nil }
+        let now = Date()
+        let key = "\(controller.key)|\(coolingLearningRevision)|\(Int(now.timeIntervalSinceReferenceDate / 3600))"
+        if let cached = learningProgressCache, cached.key == key { return cached.value }
+        let value = liveInsights.cooling.learningProgress(under: controller, now: now)
+        learningProgressCache = (key, value)
+        return value
+    }
+
+    var fanUsage: FanUsageData {
+        _ = displayRevision
+        return fanUsageRecorder.data
+    }
+
+    var fanUsageStorageProblem: Bool {
+        _ = displayRevision
+        return fanUsageLoadFailed || fanUsageSaveFailed
+    }
+
+    var batteryLearning: BatteryLearningLog {
+        _ = displayRevision
+        return batteryLearningLog
+    }
+
+    var batteryLearningStorageProblem: Bool {
+        _ = displayRevision
+        return batteryLearningLoadFailed || batteryLearningSaveFailed
+    }
+
     var hotMomentInProgress: HotMoment? {
         _ = displayRevision
         return hotMoments.inProgress
@@ -67,7 +103,10 @@ final class AppModel {
     /// redrawn on every refresh.
     private(set) var menuBarContent = MenuBarContent(symbol: "thermometer.medium", text: nil)
 
+    @ObservationIgnored private var pendingMenuBarContent: MenuBarContent?
+    @ObservationIgnored private var menuBarPublishPending = false
     @ObservationIgnored private var liveSnapshot = HardwareSnapshot.empty
+    @ObservationIgnored private var displaySummaryCache = SnapshotDisplaySummaries(snapshot: .empty)
     @ObservationIgnored private var liveHistory = HistoryStore()
     /// Bumped on each refresh while UI is visible. Hidden SwiftUI views still re-render and
     /// re-measure when what they read changes, so readings only reach views through this.
@@ -76,12 +115,30 @@ final class AppModel {
 
     @ObservationIgnored private var liveInsights = InsightsData()
     @ObservationIgnored private var comparisonCache: (key: String, value: CoolingComparison?)?
+    @ObservationIgnored private var learningProgressCache: (key: String, value: CoolingLearningProgress)?
+    @ObservationIgnored private var coolingLearningRevision = 0
     @ObservationIgnored private var hotMoments = HotMomentRecorder()
     @ObservationIgnored private var coolingSampler = CoolingSampler()
     @ObservationIgnored private var cpuShare = CPUShareMeter()
     @ObservationIgnored private let insightsFile = InsightsFile(url: Bundle.main.bundleIdentifier == SparkleUpdatePolicy.testID
         ? URL.applicationSupportDirectory.appending(path: "MacFan Adaptive Sparkle Test/insights.json")
         : InsightsFile.defaultURL)
+    @ObservationIgnored private var fanUsageRecorder = FanUsageRecorder()
+    @ObservationIgnored private var fanUsageLoadFailed = false
+    @ObservationIgnored private var fanUsageSaveFailed = false
+    @ObservationIgnored private var fanUsageChanged = false
+    @ObservationIgnored private var fanUsageLastSave = Date()
+    @ObservationIgnored private var fanUsageSuspended = false
+    @ObservationIgnored private var fanUsageGeneration = 0
+    @ObservationIgnored private lazy var fanUsageFile = FanUsageFile(
+        url: insightsFile.url.deletingLastPathComponent().appending(path: "fan-usage.json"))
+    @ObservationIgnored private var batteryLearningLog = BatteryLearningLog()
+    @ObservationIgnored private var batteryLearningLoadFailed = false
+    @ObservationIgnored private var batteryLearningDirty = false
+    @ObservationIgnored private var batteryLearningSaveFailed = false
+    @ObservationIgnored private var batteryLearningLastSaveAttempt = Date.distantPast
+    @ObservationIgnored private lazy var batteryLearningFile = BatteryLearningFile(
+        url: insightsFile.url.deletingLastPathComponent().appending(path: "battery-learning.json"))
     @ObservationIgnored private var insightsChanged = false
     @ObservationIgnored private var lastInsightsSave = Date()
 
@@ -112,6 +169,18 @@ final class AppModel {
 
     func start() {
         guard loop == nil else { return }
+        do {
+            fanUsageRecorder = FanUsageRecorder(data: try fanUsageFile.load())
+        } catch {
+            fanUsageLoadFailed = true
+            log.error("Local fan usage file unreadable; preserving it without changes.")
+        }
+        do {
+            batteryLearningLog = try batteryLearningFile.load()
+        } catch {
+            batteryLearningLoadFailed = true
+            log.error("Local battery learning file unreadable; preserving it without changes.")
+        }
         let loaded = insightsFile.loadReportingProblems()
         liveInsights = loaded.insights
         if let problem = loaded.problem {
@@ -148,14 +217,31 @@ final class AppModel {
         pendingSleep?.cancel()
         if allowsFanControl { cooling.shutdown() }
         saveInsights()
+        fanUsageSuspended = true
+        fanUsageGeneration &+= 1
+        fanUsageRecorder.breakSequence()
+        saveFanUsage()
+        saveBatteryLearning()
+        pendingMenuBarContent = nil
+        windows.stop()
+        for observer in observers {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+            NotificationCenter.default.removeObserver(observer)
+        }
+        observers.removeAll()
+        if let source = powerSourceNotification {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
+            CFRunLoopSourceInvalidate(source)
+            powerSourceNotification = nil
+        }
         Task { await logger.close() }
     }
 
     // MARK: Derived state
 
     var summaries: [CategorySummary] {
-        snapshot.summaries(includeUnidentified: preferences.showsUnidentifiedSensors)
-            .filter { $0.category != .battery || snapshot.batteryPresence != .absent }
+        _ = displayRevision
+        return displaySummaryCache.summaries(includeUnidentified: preferences.showsUnidentifiedSensors)
     }
 
     var visibleReadings: [SensorReading] {
@@ -195,7 +281,24 @@ final class AppModel {
                                    text: [temperature, rpm].compactMap { $0 }.joined(separator: " · "))
         case .iconOnly: MenuBarContent(symbol: (reading?.level ?? .cool).symbol, text: nil)
         }
-        if content != menuBarContent { menuBarContent = content }
+        // Preserve the latest reading, but publish only in the default run-loop mode.
+        // This avoids refreshing the status item inside this app's event-tracking loop.
+        // It does not detect system menus owned by other applications.
+        pendingMenuBarContent = content
+        guard content != menuBarContent, !menuBarPublishPending else { return }
+        menuBarPublishPending = true
+        RunLoop.main.perform(inModes: [.default]) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.menuBarPublishPending = false
+                guard let latest = self.pendingMenuBarContent else { return }
+                self.pendingMenuBarContent = nil
+                if latest != self.menuBarContent {
+                    self.menuBarContent = latest
+                    self.windows.noteLabelPublication()
+                }
+            }
+        }
     }
 
     // MARK: Visibility
@@ -273,9 +376,11 @@ final class AppModel {
     private func tick() async {
         let batteryInterval = MonitoringCadence.batteryInterval(
             monitoringInterval: monitoringInterval, allowsFanControl: allowsFanControl)
+        let usageGeneration = fanUsageGeneration
         let snapshot = await monitor.snapshot(batteryRefreshInterval: batteryInterval)
         liveSnapshot = snapshot
-        liveHistory.record(snapshot)
+        displaySummaryCache = SnapshotDisplaySummaries(snapshot: snapshot)
+        liveHistory.record(snapshot, trackFanRPM: !fanUsageSuspended && usageGeneration == fanUsageGeneration)
         thermalState = ProcessInfo.processInfo.thermalState
         hasStarted = true
         if visibleViews > 0 { displayRevision &+= 1 }
@@ -293,7 +398,11 @@ final class AppModel {
         }
 
         if allowsFanControl {
-            await cooling.update(settings: preferences.cooling, snapshot: snapshot)
+            var effectiveSettings = preferences.cooling
+            if helperOperationActive {
+                effectiveSettings.mode = .automatic
+            }
+            await cooling.update(settings: effectiveSettings, snapshot: snapshot)
         } else {
             if preferences.cooling.mode != .automatic { preferences.cooling.mode = .automatic }
             if preferences.powerProfiles.isEnabled { preferences.powerProfiles.isEnabled = false }
@@ -304,6 +413,20 @@ final class AppModel {
         }
         alerts.evaluate(snapshot, preferences: preferences, unit: preferences.unit)
 
+        if !fanUsageLoadFailed, !fanUsageSuspended, usageGeneration == fanUsageGeneration {
+            if fanUsageRecorder.record(snapshot) { fanUsageChanged = true }
+            if Date().timeIntervalSince(fanUsageLastSave) >= 300 { saveFanUsage() }
+        }
+        if !batteryLearningLoadFailed, !fanUsageSuspended, usageGeneration == fanUsageGeneration {
+            if let sample = snapshot.battery?.learningCapacity,
+               batteryLearningLog.record(sample, at: snapshot.date) {
+                batteryLearningDirty = true
+            }
+            if batteryLearningDirty, Date().timeIntervalSince(batteryLearningLastSaveAttempt) >= 300 {
+                saveBatteryLearning()
+            }
+        }
+
         if preferences.loggingEnabled, snapshot.date.timeIntervalSince(lastLogged) >= preferences.loggingInterval {
             lastLogged = snapshot.date
             do {
@@ -311,6 +434,34 @@ final class AppModel {
             } catch {
                 log.error("CSV logging failed: \(error.localizedDescription, privacy: .public)")
             }
+        }
+    }
+
+    // MARK: Local fan usage
+
+    private func saveFanUsage() {
+        guard fanUsageChanged, !fanUsageLoadFailed else { return }
+        fanUsageLastSave = Date()
+        do {
+            try fanUsageFile.save(fanUsageRecorder.data)
+            fanUsageChanged = false
+            fanUsageSaveFailed = false
+        } catch {
+            fanUsageSaveFailed = true
+            log.error("Saving local fan usage failed.")
+        }
+    }
+
+    private func saveBatteryLearning() {
+        guard batteryLearningDirty, !batteryLearningLoadFailed else { return }
+        batteryLearningLastSaveAttempt = Date()
+        do {
+            try batteryLearningFile.save(batteryLearningLog)
+            batteryLearningDirty = false
+            batteryLearningSaveFailed = false
+        } catch {
+            batteryLearningSaveFailed = true
+            log.error("Saving local battery learning failed.")
         }
     }
 
@@ -338,6 +489,7 @@ final class AppModel {
         let controller: CoolingController? = if case .controlling = cooling.state { preferences.cooling.learningController } else { .macOS }
         if let sample = coolingSampler.add(snapshot, load: load, controller: controller) {
             liveInsights.cooling.add(sample, kind: kind)
+            coolingLearningRevision &+= 1
             insightsChanged = true
             log.debug("Cooling sample: load \(sample.load, format: .fixed(precision: 1)), rise \(sample.rise, format: .fixed(precision: 1))")
             // A minute's sample isn't worth a disk write; an hour's are.
@@ -365,9 +517,60 @@ final class AppModel {
 
     // MARK: Actions
 
+    private(set) var helperOperationActive = false
+
     func setCoolingMode(_ mode: CoolingMode) {
+        guard !helperOperationActive,
+              !cooling.helperMaintenanceActive else { return }
         preferences.cooling.mode = allowsFanControl ? mode : .automatic
         refreshNow()
+    }
+
+    func installHelperSafely() async {
+        guard allowsFanControl,
+              !helperOperationActive,
+              !cooling.helperMaintenanceActive else { return }
+
+        helperOperationActive = true
+        preferences.cooling.mode = .automatic
+
+        defer {
+            helperOperationActive = false
+            refreshNow()
+        }
+
+        await helper.install()
+
+        if helper.isReady {
+            cooling.restartStartProtection()
+        }
+    }
+
+    func uninstallHelperSafely() async {
+        guard allowsFanControl,
+              !helperOperationActive,
+              !cooling.helperMaintenanceActive else { return }
+
+        helperOperationActive = true
+
+        defer { helperOperationActive = false }
+
+        preferences.cooling.mode = .automatic
+
+        guard await cooling.beginHelperMaintenance() else {
+            helper.reportMaintenanceFailure(
+                preferences.language.text("helper.maintenanceNotConfirmed")
+            )
+            refreshNow()
+            return
+        }
+
+        defer {
+            cooling.endHelperMaintenance()
+            refreshNow()
+        }
+
+        await helper.uninstall()
     }
 
     func setPowerProfilesEnabled(_ enabled: Bool) {
@@ -430,12 +633,24 @@ final class AppModel {
         observers.append(workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
                 let model = AppModel.shared
+                model.fanUsageSuspended = true
+                model.fanUsageGeneration &+= 1
+                model.fanUsageRecorder.breakSequence()
+                model.liveHistory.resetFanRPMTracking()
+                model.windows.recordDiagnostic("System will sleep")
                 if model.allowsFanControl { Task { await model.cooling.suspend() } }
+                model.saveFanUsage()
+                model.saveBatteryLearning()
             }
         })
         observers.append(workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
                 let model = AppModel.shared
+                model.fanUsageGeneration &+= 1
+                model.fanUsageRecorder.breakSequence()
+                model.liveHistory.resetFanRPMTracking()
+                model.fanUsageSuspended = false
+                model.windows.recordDiagnostic("System did wake")
                 if model.allowsFanControl { model.cooling.resume() }
                 model.refreshNow()
             }
@@ -451,7 +666,13 @@ final class AppModel {
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
                 let model = AppModel.shared
-                Task { await model.helper.refresh() }
+                model.windows.recordDiagnostic("Application became active")
+                if model.allowsFanControl { Task { await model.helper.refresh() } }
+            }
+        })
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                AppModel.shared.windows.recordDiagnostic("Application resigned active")
             }
         })
     }
@@ -483,7 +704,7 @@ extension AppModel {
             ("Effective monitoring interval", "\(monitoringInterval) s"),
         ]
         if let error = helper.lastError { details.append(("Helper error", Self.redacted(error))) }
-        return await DiagnosticsReport.make(monitor: monitor, appVersion: "\(updates.currentVersion)", details: details, log: Self.recentLog())
+        return await DiagnosticsReport.make(monitor: monitor, appVersion: "\(updates.currentVersion)", details: details, log: Self.recentLog() + windows.diagnosticLines)
     }
 
     /// MacFan's own log from the last two hours, with the home folder and user name hidden.

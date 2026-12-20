@@ -336,7 +336,7 @@
 "fan.powerSwitch" = "Switch when power source changes";
 "fan.powerManual" = "A manual selection remains active until the power source changes.";
 "fan.helperIntro" = "Fan control requires a privileged helper designed to return control to macOS on exit.";
-"fan.helperMismatch" = "The app and helper may not match. Reinstall the helper via Terminal only after confirming Apple automatic control.";
+"fan.helperMismatch" = "The helper and MacFan may not match. Restart your Mac. If the problem persists, follow the documented safe update procedure.";
 "fan.restart" = "Restart Mac…";
 "fan.helperApprove" = "Allow MacFan in System Settings";
 "fan.helperUpdate" = "Update helper";
@@ -401,3 +401,93 @@
 "update.sparkleTest" = "Local Sparkle test – no public update source";
 "update.sparkleFooter" = "Optional daily update checks. The appcast and update archive are cryptographically verified. Installation requires confirmation.";
 "update.policyRejected" = "This update does not meet the MacFan Adaptive security policy.";
+
+// Passive fan telemetry (Phase 21B)
+"fanTracking.deviation" = "Target deviation: %@ rpm (%@)";
+"fanTracking.span" = "RPM span at near-constant target: %@ rpm";
+"fanTracking.noTarget" = "Target unavailable for comparison";
+"fanTracking.collecting" = "RPM span: waiting for comparable readings";
+"fanTracking.detail" = "Observational measurements only. They do not directly establish wear or dust buildup.";
+
+// Visual fan monitoring and learning readiness (Phase 21B.1)
+"fanTracking.unavailable" = "Unavailable";
+"fanTracking.running" = "Running";
+"fanTracking.relativeSpeed" = "Relative speed";
+"fanTracking.deviationLabel" = "Target deviation";
+"fanTracking.spanLabel" = "RPM span at near-constant target";
+"fanTracking.zeroTarget" = "SMC target is 0; percentage deviation is undefined.";
+"fanTracking.inactive" = "Inactive";
+"fanTracking.waiting" = "Waiting for comparable readings";
+"fanLearning.title" = "Cooling performance and learning progress";
+"fanLearning.learning" = "Learning";
+"fanLearning.ready" = "Comparison available";
+"fanLearning.usualDays" = "Reference days";
+"fanLearning.recentDays" = "Recent comparison days";
+"fanLearning.overlap" = "Comparable workload minutes";
+"fanLearning.explanation" = "Progress uses measurements from the same controller. It may decrease as comparison windows change. Not a measure of wear or dust.";
+"fanLearning.paused" = "Learning paused during fixed or maximum speed.";
+
+/* Local observed fan use */
+"fanUsage.title" = "Fan usage profile";
+"fanUsage.running" = "Observed running time";
+"fanUsage.stopped" = "Observed stopped time";
+"fanUsage.average" = "Average running speed";
+"fanUsage.peak" = "Observed peak speed";
+"fanUsage.low" = "Low (below 40%)";
+"fanUsage.medium" = "Medium (40–70%)";
+"fanUsage.high" = "High (70% and above)";
+"fanUsage.unknown" = "Unclassified";
+"fanUsage.waiting" = "Waiting for valid measurement intervals.";
+"fanUsage.storageProblem" = "Local storage unavailable. Existing data is not reset.";
+"fanUsage.explanation" = "Only intervals monitored by MacFan. Not a lifetime or wear measurement. Sleep, measurement gaps and start/stop transitions are excluded. All data stays local.";
+"fanUsage.duration" = "%@ h %@ min";
+"fanUsage.lessThanMinute" = "Under 1 min";
+
+/* Selva learning panorama */
+"selva.animation" = "Animate Selva learning";
+"selva.progress" = "Selva learning progress";
+"selva.seed" = "Seed";
+"selva.seedling" = "Seedling";
+"selva.sapling" = "Sapling";
+"selva.tree" = "Rainforest tree";
+"selva.ancient" = "Ancient Selva tree";
+
+/* Fan stability startup qualification */
+"fanTracking.awaitingRotation" = "Waiting for fan rotation";
+"fanTracking.settling" = "Starting / settling";
+"fanTracking.settlingDetail" = "Stability sampling begins only after at least 10 seconds of speed near the target.";
+
+/* Passive battery learning and Selva choices */
+"batteryLearning.title" = "Battery reference and learning progress";
+"batteryLearning.learning" = "Learning";
+"batteryLearning.referenceReady" = "Reference saved";
+"batteryLearning.motif" = "Learning landscape";
+"batteryLearning.days" = "Qualified measurement days";
+"batteryLearning.comparisonDays" = "Post-reference comparison days";
+"batteryLearning.reference" = "Personal reference capacity";
+"batteryLearning.recent" = "Capacity (median)";
+"batteryLearning.change" = "Change from reference";
+"batteryLearning.storage" = "Local storage unavailable. Existing data is preserved.";
+"batteryLearning.unavailable" = "Reliable capacity or cycle data is missing. Learning paused.";
+"batteryLearning.mismatch" = "Capacity source, design value or cycles do not match the reference. Learning paused.";
+"batteryLearning.explanation" = "Each completed UTC day requires at least three readings from different hours. The first reference is locked after 14 days; seven additional measurement days enable comparison. BMS estimates, not an exact wear measurement. All data stays local.";
+"selva.motif.hummingbird" = "Hummingbird";
+"selva.motif.morpho" = "Morpho butterfly";
+"selva.motif.orchid" = "Rainforest orchid";
+"selva.motif.technical" = "Technical";
+"selva.egg" = "Egg";
+"selva.hatchling" = "Hatchling";
+"selva.youngBird" = "Young bird";
+"selva.fledged" = "Fledgling";
+"selva.hummingbird" = "Hummingbird";
+"selva.caterpillar" = "Caterpillar";
+"selva.chrysalis" = "Chrysalis";
+"selva.emerging" = "Emergence";
+"selva.morpho" = "Butterfly";
+"selva.bud" = "Bud";
+"selva.buds" = "Budding";
+"selva.opening" = "Opening";
+"selva.partialBloom" = "Partial bloom";
+"selva.fullBloom" = "Full bloom";
+"batteryLearning.hours" = "Recorded hours on last measurement day";
+"helper.maintenanceNotConfirmed" = "Returning fan control to macOS could not be confirmed. The helper was not removed.";

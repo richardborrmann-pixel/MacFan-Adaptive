@@ -148,9 +148,17 @@ struct FanControlEngineTests {
         let engine = FanControlEngine(commander: commander)
         let unknown = FanStatus(index: 0, name: "Fan", currentRPM: 2000, minimumRPM: 0, maximumRPM: 2000,
                                 targetRPM: nil, isManual: false, hasKnownLimits: false)
-        await engine.update(settings: settings(.max), snapshot: Fixtures.snapshot([Fixtures.reading(60)], fans: [unknown]))
+        await engine.update(settings: settings(.max), snapshot: Fixtures.snapshot([Fixtures.reading(60)], fans: [unknown, Fixtures.fan(index: 1)]))
         #expect(!commander.log.contains { $0.hasPrefix("target") })
         if case .failed = engine.state {} else { Issue.record("Expected .failed, got \(engine.state)") }
+    }
+
+    @Test func `a single fan is never driven by the two-fan control policy`() async {
+        let commander = FakeCommander()
+        let engine = FanControlEngine(commander: commander)
+        await engine.update(settings: settings(.max), snapshot: Fixtures.snapshot([Fixtures.reading(60)], fans: [Fixtures.fan(index: 0)]))
+        #expect(engine.state == .noData)
+        #expect(!commander.log.contains { $0.hasPrefix("target") })
     }
 
     @Test func `without the helper nothing is sent`() async {

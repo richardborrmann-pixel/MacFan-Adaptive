@@ -548,6 +548,152 @@ func runEngineTests() async {
 await runEngineTests()
 
 @MainActor
+final class MaintenanceSafetyCommander: FanCommanding {
+    var isReady = true
+    var failRestore = false
+    var targets = 0
+    var restores = 0
+
+    enum Failure: Error {
+        case restoreFailed
+    }
+
+    func setTarget(rpm: Double, fanIndex: Int) async throws {
+        targets += 1
+    }
+
+    func restoreSystemControl() async throws {
+        restores += 1
+        if failRestore { throw Failure.restoreFailed }
+    }
+
+    func restoreSystemControlBlocking() {}
+}
+
+@MainActor
+func runHelperMaintenanceSafetyChecks() async {
+    let commander = MaintenanceSafetyCommander()
+    let engine = FanControlEngine(commander: commander)
+
+    let began = await engine.beginHelperMaintenance()
+
+    check("Maintenance: confirmed hand-back",
+          began && commander.restores == 1)
+
+    check("Maintenance: lock active",
+          engine.helperMaintenanceActive)
+
+    var manual = CoolingSettings()
+    manual.mode = .max
+
+    await engine.update(settings: manual, snapshot: snapshot())
+
+    check("Maintenance: manual writes blocked",
+          commander.targets == 0)
+
+    let duplicate = await engine.beginHelperMaintenance()
+
+    check("Maintenance: duplicate request rejected",
+          !duplicate && engine.helperMaintenanceActive)
+
+    await engine.suspend()
+    engine.resume()
+
+    check("Maintenance: wake keeps lock active",
+          engine.helperMaintenanceActive)
+
+    await engine.update(settings: manual, snapshot: snapshot())
+
+    check("Maintenance: wake cannot trigger manual writes",
+          commander.targets == 0)
+
+    engine.endHelperMaintenance()
+
+    check("Maintenance: lock released",
+          !engine.helperMaintenanceActive)
+
+    let failing = MaintenanceSafetyCommander()
+    failing.failRestore = true
+
+    let failedEngine = FanControlEngine(commander: failing)
+    let accepted = await failedEngine.beginHelperMaintenance()
+
+    check("Maintenance: failed hand-back rejected",
+          !accepted && !failedEngine.helperMaintenanceActive)
+
+    let unavailable = MaintenanceSafetyCommander()
+    unavailable.isReady = false
+
+    let unavailableEngine = FanControlEngine(commander: unavailable)
+    let unavailableAccepted =
+        await unavailableEngine.beginHelperMaintenance()
+
+    check("Maintenance: unavailable helper rejected",
+          !unavailableAccepted && unavailable.restores == 0)
+
+    let protected = FanControlEngine(
+        commander: MaintenanceSafetyCommander(),
+        startProtection: 30,
+        uptime: { 1000 }
+    )
+
+    let protectionAccepted = await protected.beginHelperMaintenance()
+    protected.endHelperMaintenance()
+
+    check("Maintenance: start protection restarted",
+          protectionAccepted && protected.startProtectionRemaining == 30)
+}
+
+await runHelperMaintenanceSafetyChecks()
+
+
+@MainActor
+func runInitialHelperTests() async {
+    let commander = EngineTestCommander()
+    commander.isReady = false
+    commander.failTarget = false
+    let engine = FanControlEngine(commander: commander)
+    let hardware = snapshot()
+    let auto = CoolingSettings()
+    var manual = CoolingSettings()
+    manual.mode = .max
+
+    await engine.update(settings: auto, snapshot: hardware)
+    await engine.update(settings: auto, snapshot: hardware)
+    check("Helper setup: initial automatic mode unconfirmed", engine.state == .needsHelper && commander.targets == 0 && commander.restores == 0)
+    await engine.update(settings: manual, snapshot: hardware)
+    let stillLocked: Bool
+    if case .failed = engine.state { stillLocked = true } else { stillLocked = false }
+    check("Helper setup: manual choice remains locked", stillLocked && commander.targets == 0)
+    commander.isReady = true
+    await engine.update(settings: auto, snapshot: hardware)
+    check("Helper setup: confirmed return clears latch", engine.state == .system && commander.restores == 1 && commander.targets == 0)
+    await engine.update(settings: manual, snapshot: hardware)
+    commander.isReady = false
+    await engine.update(settings: auto, snapshot: hardware)
+    await engine.update(settings: auto, snapshot: hardware)
+    let afterWriteLocked: Bool
+    if case .failed = engine.state { afterWriteLocked = true } else { afterWriteLocked = false }
+    check("Helper setup: helper loss after writes remains failure", afterWriteLocked && commander.targets == 2)
+
+    let missing = EngineTestCommander()
+    missing.isReady = false
+    let manualObserved = FanControlEngine(commander: missing)
+    var reported = hardware
+    reported.fans = hardware.fans.map {
+        FanStatus(index: $0.index, name: $0.name, currentRPM: $0.currentRPM,
+                  minimumRPM: $0.minimumRPM, maximumRPM: $0.maximumRPM,
+                  targetRPM: $0.targetRPM, isManual: true)
+    }
+    await manualObserved.update(settings: auto, snapshot: hardware)
+    await manualObserved.update(settings: auto, snapshot: reported)
+    let observedLocked: Bool
+    if case .failed = manualObserved.state { observedLocked = true } else { observedLocked = false }
+    check("Helper setup: observed manual mode preserves failure", observedLocked && missing.targets == 0)
+}
+await runInitialHelperTests()
+
+@MainActor
 final class StartProtectionTestClock {
     var now: TimeInterval = 1000
 }
@@ -794,6 +940,7 @@ let nestedBatteryFlags = BatteryInfo(properties: ["DesignCapacity": 5000, "Charg
 check("Battery telemetry: nested charging flag", nestedBatteryFlags?.chargingReported == true)
 
 check("Battery presence: empty unknown", HardwareSnapshot.empty.batteryPresence == .unknown)
+check("Battery presence: iMac Pro has no internal battery", BatteryReader.readWithPresence(model: "iMacPro1,1").presence == .absent)
 check("Battery presence: explicit absent", HardwareSnapshot(date: Date(), readings: [], fans: [], battery: nil, batteryPresence: .absent).batteryPresence == .absent)
 check("Battery presence: telemetry confirms presence", HardwareSnapshot(date: Date(), readings: [], fans: [], battery: batteryFixture).batteryPresence == .present)
 check("Updates: beta ordering", ReleaseVersion("v0.7.0-adaptive-beta.9")! < ReleaseVersion("v0.7.0-adaptive-beta.10")!)
@@ -857,6 +1004,53 @@ check("Sparkle: local test rejects production download", !allowedSparkle(localSp
 check("Sparkle: production rejects local download", !allowedSparkle(asset: localAsset))
 check("Sparkle: local test refuses production key", sparklePolicy(id: SparkleUpdatePolicy.testID, feed: SparkleUpdatePolicy.testFeed) == nil)
 check("Sparkle: production refuses test feed/key", sparklePolicy(feed: SparkleUpdatePolicy.testFeed, key: localSparkleKey) == nil)
+
+// MARK: Beta 3 release candidate, independent beta and build numbers
+
+let beta3Release = ReleaseVersion("v0.7.0-adaptive-beta.3")!
+let beta3Build7Policy = sparklePolicy(beta3Release, "7")
+
+check("Beta 3: valid production identity with build 7",
+      beta3Build7Policy != nil)
+
+check("Beta 3: accept build 2 to build 7",
+      allowedSparkle(version: "7"))
+
+check("Beta 3: reject equal build 7",
+      beta3Build7Policy.map {
+          !allowedSparkle($0, version: "7")
+      } ?? false)
+
+check("Beta 3: reject lower build 6",
+      beta3Build7Policy.map {
+          !allowedSparkle($0, version: "6")
+      } ?? false)
+
+check("Beta 3: reject same release with higher build",
+      beta3Build7Policy.map {
+          !allowedSparkle($0, version: "8")
+      } ?? false)
+
+let beta4Asset = nextAsset.replacingOccurrences(
+    of: "beta.3", with: "beta.4"
+)
+
+check("Beta 3: accept newer beta and higher build",
+      beta3Build7Policy.map {
+          allowedSparkle($0, version: "8", asset: beta4Asset)
+      } ?? false)
+
+let localBuild7Asset = SparkleUpdatePolicy.testBase +
+    "MacFan-Sparkle-Test-build7-arm64.zip"
+
+check("Beta 3: local test rejects unauthorized build 7",
+      !allowedSparkle(localSparklePolicy,
+                      version: "7",
+                      asset: localBuild7Asset))
+
+check("Beta 3: production rejects local build 7",
+      !allowedSparkle(version: "7", asset: localBuild7Asset))
+
 
 print("Hardware: \(HardwareControlPolicy.currentModel ?? "unknown"), fan writes allowed: \(HardwareControlPolicy.isAllowed)")
 

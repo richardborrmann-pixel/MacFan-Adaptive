@@ -13,9 +13,15 @@ struct MacFanApp: App {
                 .environment(model)
                 .environment(model.preferences)
                 .environment(\.locale, model.preferences.language.locale)
-                .frame(minWidth: 760, minHeight: 520)
+                .frame(
+                    minWidth: 850,
+                    maxWidth: 1280,
+                    minHeight: 520,
+                    maxHeight: .infinity
+                )
         }
-        .defaultSize(width: 960, height: max(520, (NSScreen.main?.visibleFrame.height ?? 760) * 0.9 - 32))
+        .defaultSize(width: 1100, height: max(520, (NSScreen.main?.visibleFrame.height ?? 760) * 0.9 - 32))
+        .windowResizability(.contentSize)
         .windowToolbarStyle(.unified)
         .commands {
             NavigationCommands()

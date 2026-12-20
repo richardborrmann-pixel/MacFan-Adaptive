@@ -336,7 +336,7 @@
 "fan.powerSwitch" = "Cambiar al cambiar la fuente de alimentación";
 "fan.powerManual" = "La selección manual permanece activa hasta cambiar la fuente de alimentación.";
 "fan.helperIntro" = "El control de ventiladores requiere un servicio privilegiado diseñado para devolver el control a macOS al salir.";
-"fan.helperMismatch" = "La aplicación y el servicio pueden no coincidir. Reinstala el servicio desde Terminal solo tras confirmar el control automático de Apple.";
+"fan.helperMismatch" = "Es posible que el servicio auxiliar y MacFan no coincidan. Reinicie el Mac. Si el problema continúa, siga el procedimiento de actualización segura documentado.";
 "fan.restart" = "Reiniciar Mac…";
 "fan.helperApprove" = "Permitir MacFan en Ajustes del Sistema";
 "fan.helperUpdate" = "Actualizar servicio";
@@ -401,3 +401,93 @@
 "update.sparkleTest" = "Prueba local de Sparkle: sin fuente pública";
 "update.sparkleFooter" = "Comprobación diaria opcional. Se verifican criptográficamente el appcast y el paquete de actualización. La instalación requiere confirmación.";
 "update.policyRejected" = "Esta actualización no cumple la política de seguridad de MacFan Adaptive.";
+
+// Passive fan telemetry (Phase 21B)
+"fanTracking.deviation" = "Desviación del objetivo: %@ rpm (%@)";
+"fanTracking.span" = "Intervalo de rpm con objetivo casi constante: %@ rpm";
+"fanTracking.noTarget" = "Objetivo no disponible para comparar";
+"fanTracking.collecting" = "Intervalo de rpm: esperando mediciones comparables";
+"fanTracking.detail" = "Mediciones orientativas. No determinan directamente el desgaste ni la acumulación de polvo.";
+
+// Visual fan monitoring and learning readiness (Phase 21B.1)
+"fanTracking.unavailable" = "No disponible";
+"fanTracking.running" = "En marcha";
+"fanTracking.relativeSpeed" = "Velocidad relativa";
+"fanTracking.deviationLabel" = "Desviación del objetivo";
+"fanTracking.spanLabel" = "Intervalo de rpm con objetivo casi constante";
+"fanTracking.zeroTarget" = "El objetivo SMC es 0; la desviación porcentual no está definida.";
+"fanTracking.inactive" = "Inactivo";
+"fanTracking.waiting" = "Esperando mediciones comparables";
+"fanLearning.title" = "Rendimiento de refrigeración y progreso";
+"fanLearning.learning" = "Aprendiendo";
+"fanLearning.ready" = "Comparación disponible";
+"fanLearning.usualDays" = "Días de referencia";
+"fanLearning.recentDays" = "Días recientes de comparación";
+"fanLearning.overlap" = "Minutos de carga comparable";
+"fanLearning.explanation" = "El progreso usa mediciones del mismo control. Puede disminuir al cambiar los periodos de comparación. No mide desgaste ni polvo.";
+"fanLearning.paused" = "Aprendizaje pausado con velocidad fija o máxima.";
+
+/* Local observed fan use */
+"fanUsage.title" = "Perfil de uso de los ventiladores";
+"fanUsage.running" = "Tiempo de funcionamiento observado";
+"fanUsage.stopped" = "Tiempo de parada observado";
+"fanUsage.average" = "Velocidad media en marcha";
+"fanUsage.peak" = "Velocidad máxima observada";
+"fanUsage.low" = "Baja (menos del 40 %)";
+"fanUsage.medium" = "Media (40–70 %)";
+"fanUsage.high" = "Alta (desde el 70 %)";
+"fanUsage.unknown" = "Sin clasificar";
+"fanUsage.waiting" = "Esperando intervalos de medición válidos.";
+"fanUsage.storageProblem" = "Almacenamiento local no disponible. Los datos existentes no se restablecen.";
+"fanUsage.explanation" = "Solo intervalos supervisados por MacFan. No mide la vida útil ni el desgaste. Se excluyen el reposo, las interrupciones y las transiciones de arranque y parada. Todos los datos permanecen en el dispositivo.";
+"fanUsage.duration" = "%@ h %@ min";
+"fanUsage.lessThanMinute" = "Menos de 1 min";
+
+/* Selva learning panorama */
+"selva.animation" = "Animar el aprendizaje Selva";
+"selva.progress" = "Progreso de aprendizaje Selva";
+"selva.seed" = "Semilla";
+"selva.seedling" = "Brote";
+"selva.sapling" = "Planta joven";
+"selva.tree" = "Árbol de selva";
+"selva.ancient" = "Árbol ancestral";
+
+/* Fan stability startup qualification */
+"fanTracking.awaitingRotation" = "Esperando el giro del ventilador";
+"fanTracking.settling" = "Arranque / estabilización";
+"fanTracking.settlingDetail" = "La medición de estabilidad comienza tras al menos 10 segundos a una velocidad cercana a la consigna.";
+
+/* Passive battery learning and Selva choices */
+"batteryLearning.title" = "Referencia de la batería y progreso";
+"batteryLearning.learning" = "Aprendizaje";
+"batteryLearning.referenceReady" = "Referencia guardada";
+"batteryLearning.motif" = "Paisaje de aprendizaje";
+"batteryLearning.days" = "Días de medición válidos";
+"batteryLearning.comparisonDays" = "Días de comparación posteriores";
+"batteryLearning.reference" = "Capacidad de referencia personal";
+"batteryLearning.recent" = "Capacidad (mediana)";
+"batteryLearning.change" = "Cambio respecto a la referencia";
+"batteryLearning.storage" = "Almacenamiento local no disponible. Se conservan los datos existentes.";
+"batteryLearning.unavailable" = "Faltan datos fiables de capacidad o ciclos. Aprendizaje en pausa.";
+"batteryLearning.mismatch" = "La fuente, capacidad de diseño o ciclos no coinciden. Aprendizaje en pausa.";
+"batteryLearning.explanation" = "Cada día UTC completado requiere tres mediciones de horas distintas. Tras 14 días se fija la referencia; siete días adicionales permiten comparar. Estimaciones del BMS, no una medida exacta del desgaste. Todos los datos permanecen localmente.";
+"selva.motif.hummingbird" = "Colibrí";
+"selva.motif.morpho" = "Mariposa morfo";
+"selva.motif.orchid" = "Orquídea de selva";
+"selva.motif.technical" = "Técnico";
+"selva.egg" = "Huevo";
+"selva.hatchling" = "Cría";
+"selva.youngBird" = "Ave joven";
+"selva.fledged" = "Listo para volar";
+"selva.hummingbird" = "Colibrí";
+"selva.caterpillar" = "Oruga";
+"selva.chrysalis" = "Crisálida";
+"selva.emerging" = "Eclosión";
+"selva.morpho" = "Mariposa";
+"selva.bud" = "Brote";
+"selva.buds" = "Botones";
+"selva.opening" = "Apertura";
+"selva.partialBloom" = "Floración parcial";
+"selva.fullBloom" = "Floración plena";
+"batteryLearning.hours" = "Horas registradas del último día de medición";
+"helper.maintenanceNotConfirmed" = "No se pudo confirmar la devolución del control de los ventiladores a macOS. El servicio auxiliar no se eliminó.";

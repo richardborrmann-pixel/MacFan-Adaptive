@@ -38,17 +38,29 @@ private struct WindowVisibilityReader: NSViewRepresentable {
     func updateNSView(_ view: VisibilityView, context: Context) {
         view.onChange = { isVisible = $0 }
     }
+
+    static func dismantleNSView(_ nsView: VisibilityView, coordinator: ()) {
+        nsView.detach()
+    }
 }
 
 private final class VisibilityView: NSView {
     var onChange: ((Bool) -> Void)?
     private var lastReported: Bool?
+    private var reportPending = false
+    private var detached = false
+
+    func detach() {
+        detached = true
+        onChange = nil
+        NotificationCenter.default.removeObserver(self)
+    }
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
         // Selector-based observers are removed automatically when the view is deallocated.
         NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: window)
-        if let newWindow {
+        if let newWindow, !detached {
             NotificationCenter.default.addObserver(self, selector: #selector(occlusionChanged),
                                                    name: NSWindow.didChangeOcclusionStateNotification, object: newWindow)
         }
@@ -64,10 +76,20 @@ private final class VisibilityView: NSView {
     }
 
     private func report() {
-        let visible = window?.occlusionState.contains(.visible) ?? false
-        guard visible != lastReported else { return }
-        lastReported = visible
-        // Not during a SwiftUI update pass, which these AppKit callbacks can fall inside.
-        DispatchQueue.main.async { [onChange] in onChange?(visible) }
+        guard !detached, !reportPending else { return }
+        reportPending = true
+        // Read the current window at delivery time, not the state captured by an
+        // earlier callback. A dismissed panel must not restart its visibility tasks.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.reportPending = false
+            guard !self.detached else { return }
+            let visible = self.window.map {
+                $0.isVisible && !$0.isMiniaturized && $0.occlusionState.contains(.visible)
+            } ?? false
+            guard visible != self.lastReported else { return }
+            self.lastReported = visible
+            self.onChange?(visible)
+        }
     }
 }

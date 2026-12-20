@@ -42,6 +42,7 @@ public final class FanControlEngine {
     }
 
     public private(set) var state: State = .system
+    public private(set) var helperMaintenanceActive = false
     /// The temperature the curve is reacting to right now.
     public private(set) var curveTemperature: Double?
     public private(set) var adaptiveWaitingSeconds: Int?
@@ -53,6 +54,9 @@ public final class FanControlEngine {
     @ObservationIgnored private var planner = CoolingPlanner()
     /// Starts `true` so a leftover manual state from a crash is cleared on the first tick.
     @ObservationIgnored private var mayBeControlling = true
+    /// The initial protective hand-back is pending, but no manual state or attempted
+    /// write has been observed in this session. This controls presentation only.
+    @ObservationIgnored private var initialHandbackPending = true
     @ObservationIgnored private var isSuspended = false
     @ObservationIgnored private var controlFailure: String?
     @ObservationIgnored private var updateInProgress = false
@@ -71,12 +75,20 @@ public final class FanControlEngine {
     }
 
     public func update(settings: CoolingSettings, snapshot: HardwareSnapshot) async {
-        guard !isSuspended, !updateInProgress else { return }
+        guard !isSuspended,
+              !helperMaintenanceActive,
+              !updateInProgress else { return }
 
         updateInProgress = true
         defer { updateInProgress = false }
         adaptiveWaitingSeconds = nil
         startProtectionRemaining = Int(ceil(max(0, min(startProtectionDuration, startProtectionDeadline - uptime()))))
+
+        // Observe manual state even while a previous failure is latched.
+        if snapshot.fans.contains(where: \.isManual) {
+            mayBeControlling = true
+            initialHandbackPending = false
+        }
 
         if let failure = controlFailure {
             curveTemperature = nil
@@ -85,6 +97,12 @@ public final class FanControlEngine {
             if settings.mode == .automatic, restored {
                 controlFailure = nil
                 state = .system
+            } else if initialHandbackPending, !commander.isReady,
+                      settings.mode == .automatic {
+                // Missing helper during the initial protective hand-back is setup
+                // pending, not proof of confirmed automatic control. Keep the
+                // failure latch and restoration obligation intact.
+                state = .needsHelper
             } else {
                 state = .failed(failure)
             }
@@ -99,9 +117,6 @@ public final class FanControlEngine {
                 state = .noData
             }
             return
-        }
-        if snapshot.fans.contains(where: \.isManual) {
-            mayBeControlling = true
         }
         let started = generation
 
@@ -142,6 +157,7 @@ public final class FanControlEngine {
                 return
             }
             mayBeControlling = true
+            initialHandbackPending = false
             do {
                 // Sent every tick even when unchanged: it doubles as the helper's heartbeat.
                 for fan in snapshot.fans {
@@ -158,6 +174,71 @@ public final class FanControlEngine {
                 await returnToSystem(keepingState: true)
             }
         }
+    }
+
+    /// Blocks new fan targets during helper maintenance.
+    /// The caller must keep the requested cooling mode automatic.
+    public func beginHelperMaintenance() async -> Bool {
+        guard !helperMaintenanceActive, !isSuspended else {
+            return false
+        }
+
+        helperMaintenanceActive = true
+        generation += 1
+        adaptiveWaitingSeconds = nil
+        curveTemperature = nil
+
+        let deadline = ProcessInfo.processInfo.systemUptime + 12
+
+        while updateInProgress {
+            guard !isSuspended,
+                  ProcessInfo.processInfo.systemUptime < deadline,
+                  !Task.isCancelled else {
+                endHelperMaintenance()
+                return false
+            }
+
+            do {
+                try await Task.sleep(for: .milliseconds(50))
+            } catch {
+                endHelperMaintenance()
+                return false
+            }
+        }
+
+        guard !isSuspended, !Task.isCancelled else {
+            endHelperMaintenance()
+            return false
+        }
+
+        // Always request a fresh, confirmed hand-back.
+        mayBeControlling = true
+        initialHandbackPending = false
+
+        guard await returnToSystem(),
+              !isSuspended,
+              !Task.isCancelled else {
+            endHelperMaintenance()
+            return false
+        }
+
+        state = .system
+        return true
+    }
+
+    /// Does not resume a suspended Mac.
+    /// Restart protection before allowing further control decisions.
+    public func restartStartProtection() {
+        generation += 1
+        startProtectionDeadline = uptime() + startProtectionDuration
+        startProtectionRemaining = Int(ceil(startProtectionDuration))
+    }
+
+    public func endHelperMaintenance() {
+        guard helperMaintenanceActive else { return }
+
+        restartStartProtection()
+        helperMaintenanceActive = false
     }
 
     /// Before sleep: give the fans back and stop until `resume()`.
@@ -197,11 +278,14 @@ public final class FanControlEngine {
         // obligation so a leftover manual state is cleared once the helper is ready.
         guard commander.isReady else {
             if !keepingState {
-                controlFailure = "Helper unavailable during return to macOS"
-                state = .needsHelper
+                let message = "Helper unavailable during return to macOS"
+                controlFailure = message
+                state = initialHandbackPending ? .needsHelper : .failed(message)
             }
             return false
         }
+        // Any actual restoration attempt must be verified, even if it fails.
+        initialHandbackPending = false
         do {
             try await commander.restoreSystemControl()
             mayBeControlling = false

@@ -15,26 +15,36 @@ struct FansView: View {
                     )
                     .padding(.top, Theme.Spacing.xxl)
                 } else {
+                    if model.allowsFanControl {
+                        ModePicker()
+                        CoolingStatusBanner()
+                        if !model.helper.isReady {
+                            HelperSetupCard()
+                        }
+                        ModeDetail()
+                        if model.snapshot.battery != nil {
+                            PowerProfilesCard()
+                        }
+                        SafetyFootnote()
+                    } else {
+                        Label(model.preferences.language.text("monitoringOnly"), systemImage: "lock.shield")
+                            .foregroundStyle(.secondary)
+                    }
+
                     LiveFansSection()
+
                     if model.hasStarted && model.snapshot.hasIncompleteFanReadings {
                         Label(model.preferences.language.text("hardware.fanUnavailableDetail"), systemImage: "info.circle")
                             .foregroundStyle(.secondary)
                     }
+
                     if model.allowsFanControl {
-                    ProfilePreviewCard()
-                    ModePicker()
-                    CoolingStatusBanner()
-                    if model.preferences.cooling.mode.requiresHelper && !model.helper.isReady {
-                        HelperSetupCard()
+                        ProfilePreviewCard()
                     }
-                    ModeDetail()
-                    if model.snapshot.battery != nil {
-                        PowerProfilesCard()
-                    }
-                    SafetyFootnote()
-                    } else {
-                        Label(model.preferences.language.text("monitoringOnly"), systemImage: "lock.shield")
-                            .foregroundStyle(.secondary)
+
+                    if !model.snapshot.fans.isEmpty {
+                        FanLearningCard()
+                        FanUsageCard()
                     }
                 }
             }
@@ -52,50 +62,154 @@ struct FansView: View {
 private struct LiveFansSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.showDetail) private var showDetail
+    @LegacyState private var windowVisible = false
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: Theme.Spacing.l)], spacing: Theme.Spacing.l) {
+        LazyVGrid(
+            columns: Array(
+                repeating: GridItem(
+                    .flexible(minimum: 0),
+                    spacing: Theme.Spacing.l
+                ),
+                count: max(1, min(2, model.snapshot.fans.count))
+            ),
+            spacing: Theme.Spacing.l
+        ) {
             ForEach(model.snapshot.fans) { fan in
                 Button { showDetail(.fan(index: fan.index)) } label: { card(for: fan) }
                     .buttonStyle(PressableButtonStyle())
                     .help(model.preferences.language.text("Verlauf anzeigen"))
             }
         }
+        .whileVisible {
+            guard !Task.isCancelled else { return }
+            windowVisible = true
+            defer { windowVisible = false }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3600))
+            }
+        }
     }
 
     private func card(for fan: FanStatus) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
-                HStack(spacing: Theme.Spacing.m) {
-                    FanGauge(load: fan.load, lineWidth: 7)
-                        .frame(width: 56, height: 56)
-                    VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                        Text(model.preferences.language.uiFormat("ui.fan", (fan.index + 1).formatted())).font(.headline)
-                        RPMText(rpm: fan.currentRPM, font: .title2.weight(.semibold))
-                            .fixedSize(horizontal: true, vertical: false)
-                        if fan.currentRPM == 0 {
-                            Text(model.preferences.language.text("ui.stopped")).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+        let language = model.preferences.language
+        let validLimits = fan.hasKnownLimits && fan.minimumRPM.isFinite &&
+            fan.maximumRPM.isFinite && fan.maximumRPM > 0 && fan.maximumRPM < 100_000 &&
+            fan.minimumRPM >= 0 && fan.minimumRPM <= fan.maximumRPM
+        let rpmValid = fan.currentRPM.isFinite && fan.currentRPM >= 0 && fan.currentRPM < 100_000
+        return Card {
+            VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+                HStack(alignment: .top) {
+                    Text(language.uiFormat("ui.fan", language.number(fan.index + 1)))
+                        .font(.headline)
                     Spacer(minLength: 0)
+                    Text(language.text(!rpmValid ? "fanTracking.unavailable" : fan.currentRPM == 0 ? "ui.stopped" : "fanTracking.running"))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
                 }
-                if fan.hasKnownLimits, fan.minimumRPM.isFinite, fan.maximumRPM.isFinite {
-                    Text(model.preferences.language.uiFormat("ui.range", fan.minimumRPM.formatted(.number.precision(.fractionLength(0))), fan.maximumRPM.formatted(.number.precision(.fractionLength(0)))))
+                VStack(spacing: Theme.Spacing.s) {
+                    TechnicalFanGauge(load: validLimits && rpmValid ? fan.load : 0,
+                                      running: rpmValid && fan.currentRPM > 0,
+                                      windowVisible: windowVisible)
+                        .frame(width: 144, height: 144)
+                    if rpmValid {
+                        RPMText(rpm: fan.currentRPM, font: .largeTitle.weight(.semibold))
+                    } else {
+                        Text("—").font(.largeTitle.weight(.semibold))
+                    }
+                    if let target = fan.targetRPM, target.isFinite, target >= 0, target < 100_000 {
+                        Text(language.uiFormat("ui.target", language.number(Int(target.rounded()))))
+                            .font(.callout).foregroundStyle(.secondary)
+                    } else {
+                        Text(language.text("fanTracking.noTarget"))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                if validLimits && rpmValid {
+                    ProgressView(value: fan.load)
+                        .progressViewStyle(.linear)
+                        .accessibilityLabel(Text(language.text("fanTracking.relativeSpeed")))
+                    HStack {
+                        Text(language.uiFormat("ui.rpm", "0"))
+                        Spacer()
+                        Text(language.uiFormat("ui.rpm", language.number(Int(fan.maximumRPM.rounded()))))
+                    }
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                }
+                if validLimits {
+                    Text(language.uiFormat("ui.range", language.number(Int(fan.minimumRPM.rounded())), language.number(Int(fan.maximumRPM.rounded()))))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Text(model.preferences.language.text(fan.isManual ? "ui.manual" : "ui.auto"))
-                    .font(.caption).foregroundStyle(fan.isManual ? Color.orange : Color.secondary)
-                if let rpm = fan.targetRPM, rpm.isFinite, rpm >= 0, rpm < 100000 {
-                    Text(model.preferences.language.uiFormat("ui.target", rpm.formatted(.number.precision(.fractionLength(0)))))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Divider()
+                FanTrackingRows(fan: fan, spanRPM: model.history.fanObservedSpanRPM(index: fan.index),
+                                settling: model.history.fanRPMIsSettling(index: fan.index))
+                Divider()
+                Text(language.text(fan.isManual ? "ui.manual" : "ui.auto"))
+                    .font(.callout).foregroundStyle(fan.isManual ? Color.orange : Color.secondary)
                 Sparkline(values: model.history.values(for: HistoryStore.key(forFan: fan.index)), minimumSpan: 500)
-                    .frame(height: 32)
+                    .frame(height: 44)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(.rect(cornerRadius: Theme.Radius.card))
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Passive fan telemetry
+
+private struct FanTrackingRows: View {
+    @Environment(AppModel.self) private var model
+    let fan: FanStatus
+    let spanRPM: Double?
+    let settling: Bool
+
+    var body: some View {
+        let language = model.preferences.language
+        let deviation = FanRPMDeviation(fan: fan)
+        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                Text(language.text("fanTracking.deviationLabel"))
+                    .font(.caption).foregroundStyle(.secondary)
+                if let deviation {
+                    let rpm = deviation.rpm.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false)).locale(language.locale))
+                    let percent = deviation.fraction.formatted(.percent.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)).locale(language.locale))
+                    Text(language.uiFormat("ui.rpm", rpm)).font(.title3.weight(.semibold))
+                    Text(percent).font(.caption).foregroundStyle(.secondary)
+                } else if fan.targetRPM == 0, fan.currentRPM.isFinite, fan.currentRPM >= 0, fan.currentRPM < 100_000 {
+                    Text(language.uiFormat("ui.rpm", fan.currentRPM.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false)).locale(language.locale))))
+                        .font(.title3.weight(.semibold))
+                    Text(language.text("fanTracking.zeroTarget")).font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(language.text("fanTracking.noTarget")).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+            VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
+                Text(language.text("fanTracking.spanLabel"))
+                    .font(.caption).foregroundStyle(.secondary)
+                if fan.currentRPM == 0, fan.targetRPM == 0 {
+                    Text(language.text("fanTracking.inactive")).font(.callout)
+                } else if deviation == nil {
+                    Text(language.text("fanTracking.unavailable")).font(.callout).foregroundStyle(.secondary)
+                } else if fan.currentRPM == 0 {
+                    Text(language.text("fanTracking.awaitingRotation")).font(.callout)
+                } else if settling {
+                    Text(language.text("fanTracking.settling")).font(.callout)
+                    Text(language.text("fanTracking.settlingDetail"))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if let spanRPM {
+                    Text(language.uiFormat("ui.rpm", spanRPM.formatted(.number.precision(.fractionLength(0)).locale(language.locale))))
+                        .font(.title3.weight(.semibold))
+                } else {
+                    Text(language.text("fanTracking.waiting")).font(.callout).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
+        .help(language.text("fanTracking.detail"))
     }
 }
 
@@ -106,7 +220,19 @@ private struct ModePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            SectionTitle(title: LocalizedStringKey(model.preferences.language.text("Lüfterregelung")))
+            HStack(alignment: .center) {
+                SectionTitle(title: LocalizedStringKey(model.preferences.language.text("Lüfterregelung")))
+
+                if model.helper.isReady {
+                    Label(
+                        model.preferences.language.text("Installiert und aktiv"),
+                        systemImage: "checkmark.shield.fill"
+                    )
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.green)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             // Four equal columns keep the choices visually equal; none is buried on a second row.
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Spacing.m), count: 4), spacing: Theme.Spacing.m) {
                 ForEach(CoolingMode.allCases, id: \.self) { mode in
@@ -268,7 +394,8 @@ private struct HelperSetupCard: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if model.helper.status == .staleAfterUpdate {
+                    if model.helper.status == .staleAfterUpdate ||
+                        model.helper.status == .outdated {
                         Text(model.preferences.language.text("fan.helperMismatch"))
                             .font(.callout)
                             .foregroundStyle(.orange)
@@ -286,12 +413,7 @@ private struct HelperSetupCard: View {
                             Text(buttonTitle)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(isWorking)
-
-                        if model.helper.status == .staleAfterUpdate {
-                            Button(model.preferences.language.text("fan.restart")) { model.helper.requestRestart() }
-                                .disabled(isWorking)
-                        }
+                        .disabled(isWorking || model.helperOperationActive)
 
                         if isWorking {
                             ProgressView().controlSize(.small)
@@ -315,8 +437,8 @@ private struct HelperSetupCard: View {
     private var buttonTitle: String {
         switch model.helper.status {
         case .requiresApproval: model.preferences.language.text("fan.helperLogin")
-        case .outdated: model.preferences.language.text("fan.helperUpdate")
-        case .staleAfterUpdate: model.preferences.language.text("fan.helperReset")
+        case .outdated: model.preferences.language.text("fan.restart")
+        case .staleAfterUpdate: model.preferences.language.text("fan.restart")
         case .unavailable: model.preferences.language.text("fan.helperRetry")
         default: model.preferences.language.text("Hilfsdienst installieren")
         }
@@ -327,11 +449,12 @@ private struct HelperSetupCard: View {
             model.helper.openLoginItemsSettings()
             return
         }
-        if model.helper.status == .staleAfterUpdate {
-            run { await model.helper.resetAndReinstall() }
+        if model.helper.status == .staleAfterUpdate ||
+            model.helper.status == .outdated {
+            model.helper.requestRestart()
             return
         }
-        run { await model.helper.install() }
+        run { await model.installHelperSafely() }
     }
 
     private func run(_ work: @escaping () async -> Void) {

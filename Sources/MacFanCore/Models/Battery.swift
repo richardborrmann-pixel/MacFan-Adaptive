@@ -15,6 +15,8 @@ public struct BatteryInfo: Hashable, Sendable {
     public let ratedCycles: Int
     public let designCapacity: Int
     public let fullChargeCapacity: Int
+    /// Strictly sourced capacity for passive learning; no fallback to design capacity or percent.
+    public let learningCapacity: BatteryCapacitySample?
     /// 0…1
     public let charge: Double
     public let isCharging: Bool
@@ -81,6 +83,17 @@ public struct BatteryInfo: Hashable, Sendable {
 
         self.designCapacity = design
         self.fullChargeCapacity = fullCharge
+        let capacityCandidates: [(BatteryCapacitySource, Int?)] = [
+            (.appleRaw, rawMax), (.nominal, int("NominalChargeCapacity")),
+            (.fullCharge, int("FullChargeCapacity")), (.legacyMax, maxCapacity)
+        ]
+        if let candidate = capacityCandidates.first(where: { $0.1 != nil }),
+           let capacity = candidate.1, let cycles = int("CycleCount") {
+            self.learningCapacity = BatteryCapacitySample(
+                source: candidate.0, design: design, capacity: capacity, cycles: cycles)
+        } else {
+            self.learningCapacity = nil
+        }
         self.charge = min(max(charge, 0), 1)
         self.cycleCount = int("CycleCount") ?? 0
         self.ratedCycles = int("DesignCycleCount9C") ?? Self.defaultRatedCycles

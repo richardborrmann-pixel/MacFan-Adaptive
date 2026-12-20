@@ -7,14 +7,14 @@
 #   CONFIG=debug scripts/build-app.sh
 #   SIGN_IDENTITY="Developer ID Application: Name (TEAMID)" scripts/build-app.sh
 #
-# Version: MACFAN_VERSION, else version.txt. Build number: MACFAN_BUILD, else 1.
+# Version: MACFAN_VERSION, else version.txt. Build number: MACFAN_BUILD, else 7.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CONFIG="${CONFIG:-release}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 VERSION="${MACFAN_VERSION:-$(tr -d '[:space:]' < "$ROOT/version.txt")}"
-BUILD="${MACFAN_BUILD:-2}"
+BUILD="${MACFAN_BUILD:-7}"
 APP="$ROOT/build/MacFan.app"
 HELPER_ID="io.github.richardborrmann-pixel.MacFanAdaptive.helper"
 
@@ -94,6 +94,10 @@ else
 fi
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/MadidiProjectLogo.png "$APP/Contents/Resources/MadidiProjectLogo.png"
+cp Resources/SelvaProgress.png "$APP/Contents/Resources/SelvaProgress.png"
+for motif in SelvaHummingbird SelvaMorpho SelvaOrchid; do
+  cp "Resources/$motif.png" "$APP/Contents/Resources/$motif.png"
+done
 ditto Resources/Licenses "$APP/Contents/Resources/Licenses"
 for localization in Resources/Localization/*.lproj; do
   ditto "$localization" "$APP/Contents/Resources/$(basename "$localization")"

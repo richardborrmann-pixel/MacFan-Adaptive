@@ -23,7 +23,7 @@ final class HelperManager {
         /// Registered, but macOS won't start the helper that came with an update. Ad-hoc
         /// signed helpers are trusted by their exact code hash, and launchd keeps the
         /// constraint recorded for the previous build until the job is removed or the Mac
-        /// restarts. `resetAndReinstall()` fixes it without a restart.
+        /// restarts. Re-registration may help, but a restart can still be required.
         case staleAfterUpdate
         case unavailable(String)
     }
@@ -92,29 +92,53 @@ final class HelperManager {
     func install() async {
         guard HardwareControlPolicy.isAllowed else { return }
         lastError = nil
+        log.notice("Helper installation requested; registration status: \(String(describing: self.service.status), privacy: .public)")
         do {
             if status == .outdated || service.status == .enabled {
-                try? await service.unregister()
+                log.notice("Existing helper registration preserved")
+                await refresh()
+                return
             }
             try service.register()
+            log.notice("Helper registration call succeeded")
         } catch {
-            // Registration "fails" when approval is still pending; status tells the real story.
-            lastError = error.localizedDescription
+            let nsError = error as NSError
+            lastError = "\(nsError.localizedDescription) [\(nsError.domain): \(nsError.code)]"
+            log.error("Helper registration failed: \(nsError.domain, privacy: .public), code=\(nsError.code, privacy: .public), message=\(nsError.localizedDescription, privacy: .public)")
         }
         try? await Task.sleep(for: .milliseconds(300))
         await refresh()
+        log.notice("Helper installation result: \(String(describing: self.status), privacy: .public)")
         if status == .requiresApproval {
             lastError = nil
             openLoginItemsSettings()
         }
     }
 
+    func reportMaintenanceFailure(_ message: String) {
+        lastError = message
+        log.error("Helper maintenance blocked: \(message, privacy: .public)")
+    }
+
     func uninstall() async {
         guard HardwareControlPolicy.isAllowed else { return }
-        await restoreSystemControlIgnoringErrors()
-        connection?.invalidate()
-        connection = nil
-        try? await service.unregister()
+        lastError = nil
+
+        do {
+            try await restoreSystemControl()
+            log.notice("Helper removal: macOS fan control confirmed")
+
+            connection?.invalidate()
+            connection = nil
+
+            try await service.unregister()
+            log.notice("Helper removal completed")
+        } catch {
+            let nsError = error as NSError
+            lastError = "\(nsError.localizedDescription) [\(nsError.domain): \(nsError.code)]"
+            log.error("Helper removal failed: \(nsError.localizedDescription, privacy: .public)")
+        }
+
         await refresh()
     }
 
@@ -122,61 +146,10 @@ final class HelperManager {
         SMAppService.openSystemSettingsLoginItems()
     }
 
-    /// Removes the helper's launchd job (macOS asks for an administrator password), then
-    /// registers it again, so launchd records the helper that's in the app now. Fixes
-    /// `.staleAfterUpdate` without a restart.
-    func resetAndReinstall() async {
-        guard HardwareControlPolicy.isAllowed else { return }
-        lastError = nil
-        connection?.invalidate()
-        connection = nil
-        // The label is a compile-time constant, so nothing user-controlled reaches the shell.
-        let command = "launchctl bootout system/\(HelperConstants.helperLabel) || true"
-        let script = "do shell script \"\(command)\" with administrator privileges with prompt \"\(String(localized: "MacFan needs to reset its fan control helper after the update."))\""
-        switch await Self.runAppleScript(script) {
-        case .success:
-            await install()
-        case .cancelled:
-            await refresh()
-        case .failed(let message):
-            lastError = message
-            await refresh()
-        }
-    }
-
     /// Shows macOS's own "Are you sure you want to restart?" dialog, so nothing restarts
     /// without the user confirming and every app gets the chance to save.
     func requestRestart() {
         NSAppleScript(source: "tell application \"loginwindow\" to «event aevtrrst»")?.executeAndReturnError(nil)
-    }
-
-    private enum ScriptResult { case success, cancelled, failed(String) }
-
-    /// Runs `osascript` as a child process so the password dialog never blocks the main thread.
-    private static func runAppleScript(_ source: String) async -> ScriptResult {
-        await withCheckedContinuation { continuation in
-            let process = Process()
-            let errors = Pipe()
-            process.executableURL = URL(filePath: "/usr/bin/osascript")
-            process.arguments = ["-e", source]
-            process.standardError = errors
-            process.standardOutput = FileHandle.nullDevice
-            process.terminationHandler = { @Sendable process in
-                let output = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                if process.terminationStatus == 0 {
-                    continuation.resume(returning: .success)
-                } else if output.contains("-128") {
-                    continuation.resume(returning: .cancelled)   // the user clicked Cancel
-                } else {
-                    continuation.resume(returning: .failed(output.trimmingCharacters(in: .whitespacesAndNewlines)))
-                }
-            }
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(returning: .failed(error.localizedDescription))
-            }
-        }
     }
 
     // MARK: Commands

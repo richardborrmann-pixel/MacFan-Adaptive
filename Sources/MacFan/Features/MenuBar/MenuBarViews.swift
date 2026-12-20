@@ -74,7 +74,12 @@ struct MenuBarPanel: View {
         }
         .padding(Theme.Spacing.l)
         .frame(width: 300)
-        .whileVisible { await model.keepDisplayCurrent() }
+        .whileVisible {
+            guard !Task.isCancelled else { return }
+            model.windows.recordDiagnostic("Menu bar panel visible")
+            defer { model.windows.recordDiagnostic("Menu bar panel visibility task ended") }
+            await model.keepDisplayCurrent()
+        }
         .whileVisible { await model.watchActivity() }
     }
 

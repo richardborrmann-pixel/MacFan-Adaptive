@@ -336,7 +336,7 @@
 "fan.powerSwitch" = "Alternar ao mudar a fonte de energia";
 "fan.powerManual" = "A seleção manual permanece ativa até mudar a fonte de energia.";
 "fan.helperIntro" = "O controle das ventoinhas requer um serviço privilegiado projetado para devolver o controle ao macOS ao sair.";
-"fan.helperMismatch" = "O app e o serviço podem não corresponder. Reinstale o serviço pelo Terminal somente após confirmar o controle automático da Apple.";
+"fan.helperMismatch" = "O serviço auxiliar e o MacFan podem estar em versões diferentes. Reinicie o Mac. Se o problema persistir, siga o procedimento documentado de atualização segura.";
 "fan.restart" = "Reiniciar Mac…";
 "fan.helperApprove" = "Permitir MacFan nos Ajustes do Sistema";
 "fan.helperUpdate" = "Atualizar serviço";
@@ -401,3 +401,93 @@
 "update.sparkleTest" = "Teste local do Sparkle – sem fonte pública";
 "update.sparkleFooter" = "Verificação diária opcional. O appcast e o pacote são verificados criptograficamente. Instalação somente após confirmação.";
 "update.policyRejected" = "Esta atualização não atende à política de segurança do MacFan Adaptive.";
+
+// Passive fan telemetry (Phase 21B)
+"fanTracking.deviation" = "Desvio da rotação-alvo: %@ rpm (%@)";
+"fanTracking.span" = "Amplitude com alvo quase constante: %@ rpm";
+"fanTracking.noTarget" = "Rotação-alvo indisponível para comparação";
+"fanTracking.collecting" = "Amplitude: aguardando medições comparáveis";
+"fanTracking.detail" = "Medições indicativas. Não determinam diretamente desgaste ou acúmulo de poeira.";
+
+// Visual fan monitoring and learning readiness (Phase 21B.1)
+"fanTracking.unavailable" = "Indisponível";
+"fanTracking.running" = "Em funcionamento";
+"fanTracking.relativeSpeed" = "Rotação relativa";
+"fanTracking.deviationLabel" = "Desvio da rotação-alvo";
+"fanTracking.spanLabel" = "Amplitude com alvo quase constante";
+"fanTracking.zeroTarget" = "O alvo SMC é 0; o desvio percentual é indefinido.";
+"fanTracking.inactive" = "Inativo";
+"fanTracking.waiting" = "Aguardando medições comparáveis";
+"fanLearning.title" = "Resfriamento e progresso do aprendizado";
+"fanLearning.learning" = "Aprendendo";
+"fanLearning.ready" = "Comparação disponível";
+"fanLearning.usualDays" = "Dias de referência";
+"fanLearning.recentDays" = "Dias recentes de comparação";
+"fanLearning.overlap" = "Minutos de carga comparável";
+"fanLearning.explanation" = "O progresso usa medições do mesmo controle. Pode diminuir quando os períodos de comparação mudam. Não mede desgaste ou poeira.";
+"fanLearning.paused" = "Aprendizado pausado em rotação fixa ou máxima.";
+
+/* Local observed fan use */
+"fanUsage.title" = "Perfil de uso das ventoinhas";
+"fanUsage.running" = "Tempo de funcionamento observado";
+"fanUsage.stopped" = "Tempo de parada observado";
+"fanUsage.average" = "Velocidade média em funcionamento";
+"fanUsage.peak" = "Velocidade máxima observada";
+"fanUsage.low" = "Baixa (abaixo de 40%)";
+"fanUsage.medium" = "Média (40–70%)";
+"fanUsage.high" = "Alta (a partir de 70%)";
+"fanUsage.unknown" = "Não classificada";
+"fanUsage.waiting" = "Aguardando intervalos de medição válidos.";
+"fanUsage.storageProblem" = "Armazenamento local indisponível. Os dados existentes não são redefinidos.";
+"fanUsage.explanation" = "Apenas intervalos monitorados pelo MacFan. Não mede vida útil nem desgaste. Repouso, lacunas de medição e transições de partida e parada são excluídos. Todos os dados permanecem no dispositivo.";
+"fanUsage.duration" = "%@ h %@ min";
+"fanUsage.lessThanMinute" = "Menos de 1 min";
+
+/* Selva learning panorama */
+"selva.animation" = "Animar o aprendizado Selva";
+"selva.progress" = "Progresso de aprendizado Selva";
+"selva.seed" = "Semente";
+"selva.seedling" = "Broto";
+"selva.sapling" = "Planta jovem";
+"selva.tree" = "Árvore tropical";
+"selva.ancient" = "Árvore ancestral";
+
+/* Fan stability startup qualification */
+"fanTracking.awaitingRotation" = "Aguardando a rotação";
+"fanTracking.settling" = "Partida / estabilização";
+"fanTracking.settlingDetail" = "A medição de estabilidade começa após pelo menos 10 segundos com velocidade próxima à referência.";
+
+/* Passive battery learning and Selva choices */
+"batteryLearning.title" = "Referência da bateria e aprendizado";
+"batteryLearning.learning" = "Aprendizado";
+"batteryLearning.referenceReady" = "Referência salva";
+"batteryLearning.motif" = "Paisagem de aprendizado";
+"batteryLearning.days" = "Dias de medição válidos";
+"batteryLearning.comparisonDays" = "Dias de comparação posteriores";
+"batteryLearning.reference" = "Capacidade de referência pessoal";
+"batteryLearning.recent" = "Capacidade (mediana)";
+"batteryLearning.change" = "Variação da referência";
+"batteryLearning.storage" = "Armazenamento local indisponível. Os dados existentes são preservados.";
+"batteryLearning.unavailable" = "Dados confiáveis de capacidade ou ciclos ausentes. Aprendizado pausado.";
+"batteryLearning.mismatch" = "Fonte, capacidade de projeto ou ciclos não correspondem. Aprendizado pausado.";
+"batteryLearning.explanation" = "Cada dia UTC concluído exige três medições em horas distintas. Após 14 dias a referência é fixada; sete dias adicionais permitem comparar. Estimativas do BMS, não uma medida exata de desgaste. Todos os dados permanecem locais.";
+"selva.motif.hummingbird" = "Beija-flor";
+"selva.motif.morpho" = "Borboleta morfo";
+"selva.motif.orchid" = "Orquídea tropical";
+"selva.motif.technical" = "Técnico";
+"selva.egg" = "Ovo";
+"selva.hatchling" = "Filhote";
+"selva.youngBird" = "Ave jovem";
+"selva.fledged" = "Pronto para voar";
+"selva.hummingbird" = "Beija-flor";
+"selva.caterpillar" = "Lagarta";
+"selva.chrysalis" = "Crisálida";
+"selva.emerging" = "Emergência";
+"selva.morpho" = "Borboleta";
+"selva.bud" = "Botão";
+"selva.buds" = "Botões";
+"selva.opening" = "Abertura";
+"selva.partialBloom" = "Floração parcial";
+"selva.fullBloom" = "Floração plena";
+"batteryLearning.hours" = "Horas registradas no último dia de medição";
+"helper.maintenanceNotConfirmed" = "Não foi possível confirmar a devolução do controle das ventoinhas ao macOS. O serviço auxiliar não foi removido.";

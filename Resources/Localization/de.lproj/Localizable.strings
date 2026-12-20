@@ -336,7 +336,7 @@
 "fan.powerSwitch" = "Beim Wechsel der Stromquelle umschalten";
 "fan.powerManual" = "Eine manuelle Auswahl bleibt bis zum Wechsel der Stromquelle aktiv.";
 "fan.helperIntro" = "Für die Lüftersteuerung benötigt MacFan einen privilegierten Hilfsdienst. Dieser soll die Steuerung beim Beenden an macOS zurückgeben.";
-"fan.helperMismatch" = "Anwendung und Hilfsdienst stimmen möglicherweise nicht überein. Hilfsdienst erst nach bestätigter Apple-Automatik über das Terminal neu installieren.";
+"fan.helperMismatch" = "Der Hilfsdienst und MacFan sind möglicherweise nicht auf demselben Stand. Starten Sie den Mac neu. Falls das Problem bestehen bleibt, führen Sie die dokumentierte sichere Aktualisierung durch.";
 "fan.restart" = "Mac neu starten …";
 "fan.helperApprove" = "MacFan in den Systemeinstellungen erlauben";
 "fan.helperUpdate" = "Hilfsdienst aktualisieren";
@@ -401,3 +401,93 @@
 "update.sparkleTest" = "Lokaler Sparkle-Test – keine öffentliche Updatequelle";
 "update.sparkleFooter" = "Optionale tägliche Updateprüfung. Appcast und Updatepaket werden kryptografisch geprüft. Installation nur nach Bestätigung.";
 "update.policyRejected" = "Dieses Update entspricht nicht den Sicherheitsvorgaben von MacFan Adaptive.";
+
+// Passive fan telemetry (Phase 21B)
+"fanTracking.deviation" = "Soll-Ist-Abweichung: %@ U/min (%@)";
+"fanTracking.span" = "Drehzahlspanne bei nahezu konstantem Sollwert: %@ U/min";
+"fanTracking.noTarget" = "Sollwert nicht auswertbar";
+"fanTracking.collecting" = "Drehzahlspanne: Warte auf vergleichbare Messwerte";
+"fanTracking.detail" = "Messwerte dienen der Beobachtung. Sie erlauben keine direkte Aussage über Verschleiß oder Staub.";
+
+// Visual fan monitoring and learning readiness (Phase 21B.1)
+"fanTracking.unavailable" = "Nicht verfügbar";
+"fanTracking.running" = "Aktiv";
+"fanTracking.relativeSpeed" = "Relative Drehzahl";
+"fanTracking.deviationLabel" = "Soll-Ist-Abweichung";
+"fanTracking.spanLabel" = "Drehzahlspanne bei nahezu konstantem Sollwert";
+"fanTracking.zeroTarget" = "SMC-Sollwert ist 0; Prozentabweichung nicht definiert.";
+"fanTracking.inactive" = "Nicht aktiv";
+"fanTracking.waiting" = "Warte auf vergleichbare Messwerte";
+"fanLearning.title" = "Kühlleistung und Lernfortschritt";
+"fanLearning.learning" = "Lernphase";
+"fanLearning.ready" = "Vergleich verfügbar";
+"fanLearning.usualDays" = "Referenz-Messtage";
+"fanLearning.recentDays" = "Aktuelle Vergleichstage";
+"fanLearning.overlap" = "Vergleichbare Belastungsminuten";
+"fanLearning.explanation" = "Fortschritt basiert auf Messdaten derselben Regelung. Er kann bei wechselnden Vergleichszeiträumen sinken. Kein Maß für Verschleiß oder Staub.";
+"fanLearning.paused" = "Lernphase pausiert bei fester oder maximaler Drehzahl.";
+
+/* Local observed fan use */
+"fanUsage.title" = "Lüfterbetriebsprofil";
+"fanUsage.running" = "Erfasste Laufzeit";
+"fanUsage.stopped" = "Erfasster Stillstand";
+"fanUsage.average" = "Mittlere Laufdrehzahl";
+"fanUsage.peak" = "Erfasste Spitzendrehzahl";
+"fanUsage.low" = "Niedrig (unter 40 %)";
+"fanUsage.medium" = "Mittel (40–70 %)";
+"fanUsage.high" = "Hoch (ab 70 %)";
+"fanUsage.unknown" = "Nicht klassifiziert";
+"fanUsage.waiting" = "Warte auf gültige Messintervalle.";
+"fanUsage.storageProblem" = "Lokale Speicherung nicht verfügbar. Vorhandene Daten werden nicht zurückgesetzt.";
+"fanUsage.explanation" = "Nur während MacFan überwachte Messintervalle. Keine Lebensdauer- oder Verschleißmessung. Schlaf, Messlücken und Start-/Stoppübergänge werden nicht mitgezählt. Alle Daten bleiben lokal.";
+"fanUsage.duration" = "%@ Std. %@ Min.";
+"fanUsage.lessThanMinute" = "Unter 1 Min.";
+
+/* Selva learning panorama */
+"selva.animation" = "Selva-Lernanimation";
+"selva.progress" = "Selva-Lernfortschritt";
+"selva.seed" = "Samen";
+"selva.seedling" = "Keimling";
+"selva.sapling" = "Jungpflanze";
+"selva.tree" = "Regenwaldbaum";
+"selva.ancient" = "Selva-Urbaum";
+
+/* Fan stability startup qualification */
+"fanTracking.awaitingRotation" = "Warte auf Lüfteranlauf";
+"fanTracking.settling" = "Anlauf- / Einschwingphase";
+"fanTracking.settlingDetail" = "Stabilitätsmessung startet erst nach mindestens 10 Sekunden mit Drehzahl nahe dem Sollwert.";
+
+/* Passive battery learning and Selva choices */
+"batteryLearning.title" = "Akku-Referenz und Lernfortschritt";
+"batteryLearning.learning" = "Lernphase";
+"batteryLearning.referenceReady" = "Referenz gesichert";
+"batteryLearning.motif" = "Lernlandschaft";
+"batteryLearning.days" = "Qualifizierte Messtage";
+"batteryLearning.comparisonDays" = "Vergleichstage nach Referenz";
+"batteryLearning.reference" = "Persönliche Referenzkapazität";
+"batteryLearning.recent" = "Kapazität (Median)";
+"batteryLearning.change" = "Änderung zur Referenz";
+"batteryLearning.storage" = "Lokale Speicherung nicht verfügbar. Vorhandene Daten bleiben erhalten.";
+"batteryLearning.unavailable" = "Verlässliche Kapazitäts- oder Zyklusdaten fehlen. Lernen pausiert.";
+"batteryLearning.mismatch" = "Kapazitätsquelle, Designwert oder Zyklen passen nicht zur Referenz. Lernen pausiert.";
+"batteryLearning.explanation" = "Pro abgeschlossenem UTC-Tag zählen mindestens drei Messwerte aus verschiedenen Stunden. Nach 14 Tagen wird die erste Referenz gesichert; weitere sieben Messtage ermöglichen einen Vergleich. BMS-Schätzwerte, kein exakter Verschleißwert. Alle Daten bleiben lokal.";
+"selva.motif.hummingbird" = "Kolibri";
+"selva.motif.morpho" = "Morphofalter";
+"selva.motif.orchid" = "Regenwaldorchidee";
+"selva.motif.technical" = "Technisch";
+"selva.egg" = "Ei";
+"selva.hatchling" = "Küken";
+"selva.youngBird" = "Jungvogel";
+"selva.fledged" = "Flugbereit";
+"selva.hummingbird" = "Kolibri";
+"selva.caterpillar" = "Raupe";
+"selva.chrysalis" = "Puppe";
+"selva.emerging" = "Schlupf";
+"selva.morpho" = "Falter";
+"selva.bud" = "Knospe";
+"selva.buds" = "Knospenbildung";
+"selva.opening" = "Öffnung";
+"selva.partialBloom" = "Teilblüte";
+"selva.fullBloom" = "Vollblüte";
+"batteryLearning.hours" = "Erfasste Stunden am letzten Messtag";
+"helper.maintenanceNotConfirmed" = "Die Rückgabe der Lüftersteuerung an macOS konnte nicht bestätigt werden. Der Hilfsdienst wurde nicht entfernt.";

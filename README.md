@@ -1,67 +1,118 @@
-<p align="center">
-  <img src="Resources/Icon/artwork.png" width="100" alt="MacFan icon">
-</p>
+# MacFan Adaptive
 
-<h1 align="center">MacFan Adaptive</h1>
-<p align="center"><strong>Native macOS hardware monitoring</strong><br>Free · Lightweight · Multilingual · Open Source</p>
-<p align="center">MIT License · Apple Silicon · 0.7.0 Beta 2 · 7 languages</p>
-<p align="center"><a href="https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases"><strong>Download for Apple Silicon (ARM64)</strong></a></p>
+Free, lightweight and multilingual macOS hardware monitoring.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.webp">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/overview-light.webp">
-  <img alt="MacFan Adaptive hardware monitoring overview" src="docs/screenshots/overview-light.webp">
-</picture>
+**Further development by Richard Borrmann (2026).** Based on the [original MacFan project by Alvin MR and contributors](https://github.com/alvinmr/macfan). MIT licensed; see [LICENSE](LICENSE).
 
-## Download and installation
+## Beta 3 — 0.7.0-adaptive-beta.3 (Build 7 release candidate)
 
-**Version 0.7.0 Beta 2 — Apple Silicon (ARM64)**
+MacFan Adaptive combines native macOS hardware monitoring with
+passive learning and long-term diagnostics.
 
-Visit the [Releases page](https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases) for the DMG and its SHA-256 checksum. Verify the checksum before installing:
+Beta 3 is currently undergoing final release validation.
+Build 6 is the validated development reference; Build 7 updates
+the release metadata and packaging configuration.
 
-```sh
-shasum -a 256 -c MacFan-Adaptive-0.7.0-beta.2-arm64.dmg.sha256
-```
+See the [multilingual release notes](docs/RELEASE_NOTES_BETA3.md).
 
-Run the command in the directory containing both downloaded files. Open the DMG and drag MacFan into Applications. The application filename remains `MacFan.app`; do not overwrite an existing MacFan installation unless intended.
+### Hardware monitoring
 
-> **Beta notice:** The application is ad-hoc signed, not Developer ID signed or notarized by Apple. Gatekeeper may block it. Do not disable system security protections. If you cannot run the binary, build from reviewed source or wait for a notarized release. The software is provided without warranty.
+- Temperatures, fan speeds, battery condition and power consumption.
+- CPU activity, component summaries and local measurement history.
+- Native menu bar monitoring and resource-conscious adaptive polling.
+- Unknown or unidentified sensor readings remain separate from
+  verified component temperatures.
 
-## Features
+### Selva Learning
 
-- Live CPU, GPU, memory, storage and battery temperature readings, subject to available sensors.
-- Fan speed monitoring, power consumption, battery health and CPU utilization.
-- Sensor history, searchable sensor list and pinned readings.
-- Menu bar monitoring with adaptive polling and local history.
-- Optional temperature notifications and local CSV logging.
-- Separate identification of unverified SMC readings.
-- Light and dark appearance, with seven selectable interface languages.
-- Battery charge limit monitoring and optional adjustment via macOS Shortcuts.
-- Improved battery telemetry and adaptive window sizing.
-- Cryptographically signed software updates via Sparkle 2.11.0.
-- No privileged MacFan fan-control helper in the ARM64 application; fan control remains with macOS.
+The learning landscapes are inspired by the biodiversity of Bolivia's
+Madidi National Park and the Madidi Kullpana Ecolodge project.
 
-## Screenshots
+- Fan and cooling reference learning: growth from seed to rainforest tree.
+- Battery reference learning: selectable hummingbird, Morpho butterfly
+  or orchid landscapes.
+- Five milestones at 0%, 25%, 50%, 75% and 100%.
+- Learn from actual measurements rather than elapsed animation time.
+- Unreached milestones remain hidden.
+- Optional animations and support for Reduce Motion.
 
-| Sensor monitoring | Battery information |
-| --- | --- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/sensors-dark.webp"><img src="docs/screenshots/sensors-light.webp" alt="Sensor monitoring" width="480"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/battery-dark.webp"><img src="docs/screenshots/battery-light.webp" alt="Battery information" width="480"></picture> |
+Learning progress represents the availability of reference measurements,
+not the remaining life or health percentage of a component.
 
-[View the complete light and dark mode screenshot gallery](docs/screenshots/README.md).
+### Passive diagnostics
 
-Screenshots were captured on a MacBook Pro with Apple M5 Max. Sensor availability and readings vary by hardware.
+- Fan operating time, stopped time and speed distribution.
+- Measured and requested fan speed comparisons.
+- Fan stability measurements that account for startup transitions.
+- Local battery capacity reference learning and historical comparisons.
 
-## Languages
+These observations can help identify changes over time. They do not
+provide a definitive measurement of dust, mechanical wear, battery
+degradation or remaining component lifetime.
 
-English · Deutsch · Español · Français · Italiano · Português (Brasil) · Polski
+### Adaptive fan control
 
-Localization is still being expanded; some screens may not yet be fully translated.
+Active fan control is restricted to the native Intel iMac Pro
+(iMacPro1,1).
 
-## Compatibility and safety
+Available profiles:
 
-The deployment target is macOS 14 or later; this is not a guarantee of compatibility. The ARM64 beta was tested on a MacBook Pro with Apple M5 Max. See [tested hardware](docs/COMPATIBILITY.md).
+- Quiet
+- Balanced
+- Performance
 
-The automated safety-check suite passed 171 checks. These checks do not replace validation on individual Mac models. The Intel source includes experimental adaptive fan control restricted to the native iMacPro1,1. No Intel binary is offered in this beta; do not install its helper or use active control as part of this beta. The new bundle identity has not been validated on every supported system.
+The adaptive component policy observes Apple's cooling response and
+may request additional cooling when its conditions are met.
+It does not guarantee lower fan speeds than Apple's own control.
+
+Safety mechanisms include startup protection, confirmed hand-back
+before supported helper removal, maintenance locking and a helper
+watchdog.
+
+Apple Silicon builds provide monitoring only and do not contain the
+privileged fan-control helper.
+
+### Languages
+
+German, English, Spanish, French, Italian, Polish and Brazilian
+Portuguese.
+
+## Compatibility
+
+The deployment target is macOS 14 or later. This does not guarantee
+compatibility with every Mac or every macOS version.
+
+Beta 3 Build 6 has undergone practical validation on:
+
+- Apple Silicon: MacBook Pro M5 Max, native ARM64.
+- Intel: iMac Pro 2017 (iMacPro1,1), native x86_64.
+
+Intel active control remains experimental. Broader compatibility and
+long-term stability are not established.
+
+See [tested hardware](docs/COMPATIBILITY.md).
+
+## Installation
+
+The intended public binary distribution remains ARM64 unless an
+Intel release is explicitly announced.
+
+When available, download the matching package from
+[Releases](https://github.com/richardborrmann-pixel/MacFan-Adaptive/releases)
+and verify its published SHA-256 checksum.
+
+Current test builds are ad-hoc signed, not Developer ID signed or
+notarized. Do not disable macOS security protections.
+
+Intel testing requires the matching application and privileged helper.
+Updates between ad-hoc signed builds may require renewed authorization
+and a Mac restart.
+
+If helper installation or authorization fails, do not bypass the
+security checks. Keep fan control with macOS until the problem is resolved.
+
+The application filename remains MacFan.app. Do not overwrite another
+MacFan installation unless intended.
 
 ## Build and tests
 
@@ -77,20 +128,29 @@ See [build instructions](docs/BUILDING.md). Intel cross-compilation is possible 
 
 ## Privacy and feedback
 
-Monitoring runs locally. Upstream updates are disabled. MacFan Adaptive provides opt-in update checks via its own signed GitHub update feed. Download and installation require user confirmation. The application opens external project links only on user action. Review optional diagnostic exports and CSV logs before sharing. Report bugs and hardware compatibility via [Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
+Monitoring and reference learning run locally.
 
----
+Measurement profiles and learning histories are stored on the Mac.
+There is no automatic sharing of learned hardware profiles with other
+users in this release.
+
+The ARM64 build uses the dedicated MacFan Adaptive signed Sparkle
+update infrastructure. Intel Sparkle updates remain disabled.
+
+System profiling is disabled. Normal connection metadata may be
+visible to GitHub during update checks or downloads.
+External project links open on user action.
+
+Optional diagnostic exports and CSV logs should be reviewed before
+sharing.
+
+Please report compatibility issues and bugs through
+[GitHub Issues](https://github.com/richardborrmann-pixel/MacFan-Adaptive/issues).
 
 ## Madidi Kullpana Ecolodge
-
-<a href="https://madidi-kullpana-ecolodge.info/"><img src="Resources/MadidiProjectLogo.png" width="90" alt="Madidi Kullpana Ecolodge logo"></a>
 
 Support our sustainable tourism project in the Bolivian Amazon: [madidi-kullpana-ecolodge.info](https://madidi-kullpana-ecolodge.info/).
 
 ## License and credits
 
-**Further development by Richard Borrmann (2026).**
-
-Based on the [original MacFan project by Alvin MR and contributors](https://github.com/alvinmr/macfan).
-
-Original copyright: Copyright (c) 2026 MacFan contributors. See the unmodified [MIT license](LICENSE), [attribution notices](NOTICE.md) and [Sparkle license notices](LICENSES/Sparkle-LICENSE.txt). Third-party dependencies retain their own licenses. The Madidi project logo is project branding; no broader trademark permission is implied.
+Original copyright: Copyright (c) 2026 MacFan contributors. See the unmodified MIT license in [LICENSE](LICENSE). Further development by Richard Borrmann. Third-party dependencies retain their own licenses. The Madidi project logo is project branding; no broader trademark permission is implied.

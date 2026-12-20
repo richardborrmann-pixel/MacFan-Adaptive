@@ -42,6 +42,15 @@ final class Preferences {
         didSet { defaults.set(showsDockIcon, forKey: Key.showsDockIcon) }
     }
 
+    /// Animates the visual learning marker only, never the measurement process.
+    var selvaAnimationsEnabled: Bool {
+        didSet { defaults.set(selvaAnimationsEnabled, forKey: Key.selvaAnimationsEnabled) }
+    }
+
+    var batterySelvaArtwork: SelvaArtwork {
+        didSet { defaults.set(batterySelvaArtwork.rawValue, forKey: Key.batterySelvaArtwork) }
+    }
+
     var alertsEnabled: Bool {
         didSet { defaults.set(alertsEnabled, forKey: Key.alertsEnabled) }
     }
@@ -111,6 +120,9 @@ final class Preferences {
         menuBarSensorID = defaults.string(forKey: Key.menuBarSensorID)
         showsUnidentifiedSensors = defaults.bool(forKey: Key.showsUnidentifiedSensors)
         showsDockIcon = defaults.object(forKey: Key.showsDockIcon) as? Bool ?? true
+        selvaAnimationsEnabled = defaults.object(forKey: Key.selvaAnimationsEnabled) as? Bool ?? true
+        let storedArtwork = defaults.string(forKey: Key.batterySelvaArtwork).flatMap(SelvaArtwork.init(rawValue:))
+        batterySelvaArtwork = storedArtwork.flatMap { SelvaArtwork.batteryChoices.contains($0) ? $0 : nil } ?? .hummingbird
         alertsEnabled = defaults.bool(forKey: Key.alertsEnabled)
         alertThreshold = Self.validated(defaults.object(forKey: Key.alertThreshold), allowed: Set((70...105).map(Double.init)), default: 95)
         loggingEnabled = defaults.bool(forKey: Key.loggingEnabled)
@@ -145,6 +157,8 @@ final class Preferences {
         static let menuBarSensorID = "menuBarSensorID"
         static let showsUnidentifiedSensors = "showsUnidentifiedSensors"
         static let showsDockIcon = "showsDockIcon"
+        static let selvaAnimationsEnabled = "selvaAnimationsEnabled"
+        static let batterySelvaArtwork = "batterySelvaArtwork"
         static let alertsEnabled = "alertsEnabled"
         static let alertThreshold = "alertThreshold"
         static let loggingEnabled = "loggingEnabled"

@@ -57,7 +57,7 @@ else
 fi
 # Sparkle is a vendor framework and may be universal; it must support this architecture.
 for binary in "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Sparkle" "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate"; do
-  lipo -verify_arch "$ARCH" "$binary"
+  lipo "$binary" -verify_arch "$ARCH"
 done
 codesign --verify --deep --strict "$APP"
 echo "PASS: $ARCH app architecture and signature"

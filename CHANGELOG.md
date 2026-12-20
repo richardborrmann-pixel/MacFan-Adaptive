@@ -2,6 +2,52 @@
 
 # Changelog
 
+## 0.7.0-adaptive-beta.3 — Build 7 (unreleased)
+
+Build 7 prepares the release metadata, DMG installer and signed
+ARM64 update packages. The hardware validation results below
+refer to the preceding development Build 6.
+
+### Added
+
+- Selva Learning for cooling and battery reference progress.
+- Three selectable battery learning landscapes.
+- Hidden future learning milestones.
+- Local fan usage and battery reference profiles.
+- Maintenance locking and confirmed fan hand-back before helper removal.
+- Additional helper maintenance regression tests.
+
+### Improved
+
+- Technical fan gauges and startup transition handling.
+- Window sizing, menu bar lifecycle and resource usage.
+- Helper diagnostics, registration error handling and safe removal.
+- Seven-language localization.
+
+### Fixed
+
+- Intel helper SIGTERM crash caused by inherited actor isolation.
+- Fan card layout at maximum window width.
+- Intel architecture verification.
+- Several window lifecycle and display resource issues.
+
+### Security and compatibility
+
+- Helper protocol version 8.
+- ARM64 monitoring only; no privileged fan-control helper.
+- Experimental active control restricted to native iMacPro1,1.
+- Intel ad-hoc build updates may require renewed authorization and restart.
+- No changes to the validated cooling curves or hardware control limits.
+
+### Validation
+
+- 199 Swift unit tests passed on ARM64.
+- 187 standalone safety checks passed on ARM64 and native Intel.
+- Practical ARM64 and Intel hardware tests completed.
+- Long-term stability remains under evaluation.
+
+[Multilingual release notes](docs/RELEASE_NOTES_BETA3.md)
+
 ## [0.7.0](https://github.com/alvinmr/macfan/compare/v0.6.0...v0.7.0) (2026-12-01)
 
 

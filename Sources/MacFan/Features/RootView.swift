@@ -78,7 +78,7 @@ struct RootView: View {
                     MadidiProjectLink()
                 }
             }
-            .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 420)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 250)
         } detail: {
             switch availableDestinations.contains(destination) ? destination : .overview {
             case .overview: OverviewView(destination: $destination)

@@ -31,7 +31,7 @@ struct SMCFanControlModeKeyTests {
         #expect(!smc.wrote("F0md"))
     }
 
-    @Test func `legacy Intel still uses the force mask`() throws {
+    @Test func `legacy mask is cleared but two mode keys are required for restore confirmation`() throws {
         let smc = fixture(suffix: "md")
         smc.values["F0md"] = nil
         smc.values["F1md"] = nil
@@ -42,8 +42,17 @@ struct SMCFanControlModeKeyTests {
         #expect(smc.values["FS! "] == 3)
         #expect(fans.isManual(fan: 0))
         #expect(fans.isManual(fan: 1))
-        try fans.restoreAutomatic()
+        // A mask-only fixture is not the validated iMac Pro topology. Clearing the
+        // mask is still attempted; per-fan automatic mode must be confirmed before success.
+        do {
+            try fans.restoreAutomatic()
+            Issue.record("Restore must not report success without per-fan mode keys")
+        } catch let error as SMCError {
+            #expect(error == .writeNotApplied(key: "F0Md"))
+        }
         #expect(smc.values["FS! "] == 0)
+        #expect(!fans.isManual(fan: 0))
+        #expect(!fans.isManual(fan: 1))
     }
 
     @Test func `missing mode keys refuse control without any writes`() {

@@ -336,7 +336,7 @@
 "fan.powerSwitch" = "Przełącz przy zmianie źródła zasilania";
 "fan.powerManual" = "Ręczny wybór pozostaje aktywny do zmiany źródła zasilania.";
 "fan.helperIntro" = "Sterowanie wentylatorami wymaga usługi z uprawnieniami, która ma przywracać sterowanie macOS przy zakończeniu.";
-"fan.helperMismatch" = "Aplikacja i usługa mogą być niezgodne. Zainstaluj usługę ponownie przez Terminal dopiero po potwierdzeniu automatyki Apple.";
+"fan.helperMismatch" = "Usługa pomocnicza i MacFan mogą mieć różne wersje. Uruchom ponownie Maca. Jeśli problem nie ustąpi, postępuj zgodnie z udokumentowaną procedurą bezpiecznej aktualizacji.";
 "fan.restart" = "Uruchom Maca ponownie…";
 "fan.helperApprove" = "Zezwól na MacFan w Ustawieniach systemowych";
 "fan.helperUpdate" = "Zaktualizuj usługę";
@@ -401,3 +401,93 @@
 "update.sparkleTest" = "Lokalny test Sparkle – bez publicznego źródła";
 "update.sparkleFooter" = "Opcjonalne codzienne sprawdzanie. Kanał appcast i pakiet są weryfikowane kryptograficznie. Instalacja wyłącznie po potwierdzeniu.";
 "update.policyRejected" = "Ta aktualizacja nie spełnia zasad bezpieczeństwa MacFan Adaptive.";
+
+// Passive fan telemetry (Phase 21B)
+"fanTracking.deviation" = "Odchylenie od wartości zadanej: %@ obr./min (%@)";
+"fanTracking.span" = "Rozstęp przy niemal stałej wartości zadanej: %@ obr./min";
+"fanTracking.noTarget" = "Brak wartości zadanej do porównania";
+"fanTracking.collecting" = "Rozstęp: oczekiwanie na porównywalne pomiary";
+"fanTracking.detail" = "Pomiary orientacyjne. Nie określają bezpośrednio zużycia ani nagromadzenia kurzu.";
+
+// Visual fan monitoring and learning readiness (Phase 21B.1)
+"fanTracking.unavailable" = "Niedostępne";
+"fanTracking.running" = "Pracuje";
+"fanTracking.relativeSpeed" = "Prędkość względna";
+"fanTracking.deviationLabel" = "Odchylenie od wartości zadanej";
+"fanTracking.spanLabel" = "Rozstęp przy niemal stałej wartości zadanej";
+"fanTracking.zeroTarget" = "Wartość zadana SMC wynosi 0; odchylenie procentowe jest nieokreślone.";
+"fanTracking.inactive" = "Nieaktywny";
+"fanTracking.waiting" = "Oczekiwanie na porównywalne pomiary";
+"fanLearning.title" = "Chłodzenie i postęp uczenia";
+"fanLearning.learning" = "Uczenie";
+"fanLearning.ready" = "Porównanie dostępne";
+"fanLearning.usualDays" = "Dni referencyjne";
+"fanLearning.recentDays" = "Ostatnie dni porównania";
+"fanLearning.overlap" = "Minuty porównywalnego obciążenia";
+"fanLearning.explanation" = "Postęp opiera się na pomiarach z tego samego sterowania. Może się zmniejszyć wraz ze zmianą okresów porównania. Nie mierzy zużycia ani kurzu.";
+"fanLearning.paused" = "Uczenie wstrzymane przy stałej lub maksymalnej prędkości.";
+
+/* Local observed fan use */
+"fanUsage.title" = "Profil pracy wentylatorów";
+"fanUsage.running" = "Zarejestrowany czas pracy";
+"fanUsage.stopped" = "Zarejestrowany czas postoju";
+"fanUsage.average" = "Średnia prędkość podczas pracy";
+"fanUsage.peak" = "Zarejestrowana prędkość maksymalna";
+"fanUsage.low" = "Niska (poniżej 40%)";
+"fanUsage.medium" = "Średnia (40–70%)";
+"fanUsage.high" = "Wysoka (od 70%)";
+"fanUsage.unknown" = "Niesklasyfikowana";
+"fanUsage.waiting" = "Oczekiwanie na prawidłowe przedziały pomiarowe.";
+"fanUsage.storageProblem" = "Pamięć lokalna niedostępna. Istniejące dane nie są zerowane.";
+"fanUsage.explanation" = "Tylko przedziały monitorowane przez MacFan. Nie jest to pomiar żywotności ani zużycia. Uśpienie, luki pomiarowe i przejścia między pracą a postojem są pomijane. Wszystkie dane pozostają na urządzeniu.";
+"fanUsage.duration" = "%@ godz. %@ min";
+"fanUsage.lessThanMinute" = "Poniżej 1 min";
+
+/* Selva learning panorama */
+"selva.animation" = "Animacja nauki Selva";
+"selva.progress" = "Postęp nauki Selva";
+"selva.seed" = "Nasiono";
+"selva.seedling" = "Siewka";
+"selva.sapling" = "Młoda roślina";
+"selva.tree" = "Drzewo tropikalne";
+"selva.ancient" = "Prastare drzewo";
+
+/* Fan stability startup qualification */
+"fanTracking.awaitingRotation" = "Oczekiwanie na obrót wentylatora";
+"fanTracking.settling" = "Rozruch / stabilizacja";
+"fanTracking.settlingDetail" = "Pomiar stabilności rozpoczyna się po co najmniej 10 sekundach prędkości zbliżonej do zadanej.";
+
+/* Passive battery learning and Selva choices */
+"batteryLearning.title" = "Profil akumulatora i postęp nauki";
+"batteryLearning.learning" = "Nauka";
+"batteryLearning.referenceReady" = "Zapisano punkt odniesienia";
+"batteryLearning.motif" = "Krajobraz nauki";
+"batteryLearning.days" = "Zakwalifikowane dni pomiaru";
+"batteryLearning.comparisonDays" = "Dni porównawcze po ustaleniu odniesienia";
+"batteryLearning.reference" = "Osobista pojemność odniesienia";
+"batteryLearning.recent" = "Pojemność (mediana)";
+"batteryLearning.change" = "Zmiana względem odniesienia";
+"batteryLearning.storage" = "Pamięć lokalna niedostępna. Dane pozostają zachowane.";
+"batteryLearning.unavailable" = "Brak wiarygodnych danych pojemności lub cykli. Nauka wstrzymana.";
+"batteryLearning.mismatch" = "Źródło, pojemność projektowa lub cykle nie pasują do odniesienia. Nauka wstrzymana.";
+"batteryLearning.explanation" = "Każdy zakończony dzień UTC wymaga trzech pomiarów z różnych godzin. Po 14 dniach zapisywany jest punkt odniesienia; siedem kolejnych dni pomiaru umożliwia porównanie. Szacunki BMS, nie dokładny pomiar zużycia. Wszystkie dane pozostają lokalne.";
+"selva.motif.hummingbird" = "Koliber";
+"selva.motif.morpho" = "Motyl morfo";
+"selva.motif.orchid" = "Storczyk tropikalny";
+"selva.motif.technical" = "Techniczny";
+"selva.egg" = "Jajo";
+"selva.hatchling" = "Pisklę";
+"selva.youngBird" = "Młody ptak";
+"selva.fledged" = "Gotowy do lotu";
+"selva.hummingbird" = "Koliber";
+"selva.caterpillar" = "Gąsienica";
+"selva.chrysalis" = "Poczwarka";
+"selva.emerging" = "Wykluwanie";
+"selva.morpho" = "Motyl";
+"selva.bud" = "Pąk";
+"selva.buds" = "Pączkowanie";
+"selva.opening" = "Otwarcie";
+"selva.partialBloom" = "Częściowy rozkwit";
+"selva.fullBloom" = "Pełny rozkwit";
+"batteryLearning.hours" = "Godziny zarejestrowane w ostatnim dniu pomiaru";
+"helper.maintenanceNotConfirmed" = "Nie udało się potwierdzić przekazania sterowania wentylatorami do macOS. Usługa pomocnicza nie została usunięta.";

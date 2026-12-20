@@ -25,11 +25,29 @@ struct MissingDataTests {
 
     @Test func `an emergency ends once valid readings show it cooled down`() {
         var planner = CoolingPlanner()
-        _ = planner.decide(settings: settings(.fixed), snapshot: Fixtures.snapshot([Fixtures.reading(critical + 1)]))
+        _ = planner.decide(settings: settings(.fixed), snapshot: Fixtures.snapshot([Fixtures.reading(critical + 1, id: "cpu.recovery")]))
         _ = planner.decide(settings: settings(.fixed), snapshot: Fixtures.snapshot([]))
 
-        let cooled = Fixtures.snapshot([Fixtures.reading(critical - SafetyPolicy.recoveryMargin - 1)])
+        let cooled = Fixtures.snapshot([Fixtures.reading(critical - SafetyPolicy.recoveryMargin - 1, id: "cpu.recovery")])
         #expect(planner.decide(settings: settings(.fixed), snapshot: cooled) == .manual(speed: 0, temperature: nil))
+    }
+
+    @Test func `a different cool sensor cannot clear the original sensor emergency`() {
+        var planner = CoolingPlanner()
+        let hot = Fixtures.snapshot([Fixtures.reading(critical + 1, id: "cpu.original")])
+        #expect(planner.decide(settings: settings(.fixed), snapshot: hot) == .system(.emergency))
+
+        let replacement = Fixtures.snapshot([Fixtures.reading(critical - SafetyPolicy.recoveryMargin - 1,
+                                                                id: "cpu.replacement")])
+        #expect(planner.decide(settings: settings(.fixed), snapshot: replacement) == .system(.emergency))
+        #expect(planner.isInEmergency)
+
+        let recovered = Fixtures.snapshot([
+            Fixtures.reading(critical - SafetyPolicy.recoveryMargin - 1, id: "cpu.original"),
+            Fixtures.reading(critical - SafetyPolicy.recoveryMargin - 1, id: "cpu.replacement")
+        ])
+        #expect(planner.decide(settings: settings(.fixed), snapshot: recovered) == .manual(speed: 0, temperature: nil))
+        #expect(!planner.isInEmergency)
     }
 
     @Test(arguments: [CoolingMode.fixed, .curve])

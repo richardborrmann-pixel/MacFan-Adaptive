@@ -56,6 +56,12 @@ private struct GeneralSettings: View {
                     }
                 Toggle(preferences.language.text("dock"), isOn: $preferences.showsDockIcon)
                     .onChange(of: preferences.showsDockIcon) { model.applyDockIconPreference() }
+                Toggle(preferences.language.text("selva.animation"), isOn: $preferences.selvaAnimationsEnabled)
+                Picker(preferences.language.text("batteryLearning.motif"), selection: $preferences.batterySelvaArtwork) {
+                    ForEach(SelvaArtwork.batteryChoices, id: \.self) { artwork in
+                        Text(preferences.language.text(artwork.labelKey)).tag(artwork)
+                    }
+                }
             }
 
             Section {
@@ -254,13 +260,28 @@ private struct HelperSettings: View {
                     if !model.allowsFanControl {
                         Text(model.preferences.language.text("monitoringOnly"))
                     } else if model.helper.isReady {
-                        Button(preferences.language.text("Hilfsdienst deinstallieren"), role: .destructive) { run { await model.helper.uninstall() } }
+                        Button(preferences.language.text("Hilfsdienst deinstallieren"), role: .destructive) { run { await model.uninstallHelperSafely() } }
                     } else if model.helper.status == .requiresApproval {
                         Button(preferences.language.text("Anmeldeobjekte öffnen …")) { model.helper.openLoginItemsSettings() }
+                    } else if model.helper.status == .staleAfterUpdate ||
+                        model.helper.status == .outdated {
+                        Button(preferences.language.text("fan.restart")) {
+                            model.helper.requestRestart()
+                        }
                     } else {
-                        Button(preferences.language.text("Hilfsdienst installieren")) { run { await model.helper.install() } }
+                        Button(preferences.language.text("Hilfsdienst installieren")) {
+                            run { await model.installHelperSafely() }
+                        }
                     }
                     if isWorking { ProgressView().controlSize(.small) }
+                }
+                .disabled(model.helperOperationActive)
+
+                if let error = model.helper.lastError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
                 }
             }
         }

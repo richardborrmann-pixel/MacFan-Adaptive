@@ -18,17 +18,32 @@ enum HelperMain {
         listener.delegate = service
         listener.resume()
 
-        signal(SIGTERM, SIG_IGN)
-        let termination = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())
-        termination.setEventHandler {
-            service.restoreSynchronously()
-            exit(EXIT_SUCCESS)
-        }
-        termination.resume()
+        let termination = makeTerminationSource(for: service)
 
         withExtendedLifetime((listener, termination)) {
             dispatchMain()
         }
+    }
+
+    /// The signal source executes its callback on a background queue.
+    /// Keep the callback independent of main-entry actor isolation.
+    private nonisolated static func makeTerminationSource(
+        for service: HelperService
+    ) -> DispatchSourceSignal {
+        signal(SIGTERM, SIG_IGN)
+
+        let termination = DispatchSource.makeSignalSource(
+            signal: SIGTERM,
+            queue: .global()
+        )
+
+        termination.setEventHandler { @Sendable in
+            service.restoreSynchronously()
+            exit(EXIT_SUCCESS)
+        }
+
+        termination.resume()
+        return termination
     }
 }
 

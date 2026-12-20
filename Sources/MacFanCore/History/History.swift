@@ -51,6 +51,7 @@ public struct HistoryStore: Sendable {
     private var timelines: [String: RingBuffer<HistoryPoint>] = [:]
     private var openBuckets: [String: Accumulator] = [:]
     private var peaks: [String: Double] = [:]
+    private var fanTracking: [Int: FanRPMTracking] = [:]
 
     /// At the default 2 s refresh, 300 samples is ten minutes; 360 ten-second buckets is an hour.
     public init(capacity: Int = 300, bucketDuration: TimeInterval = 10, bucketCapacity: Int = 360) {
@@ -63,8 +64,18 @@ public struct HistoryStore: Sendable {
     public static func key(forFan index: Int) -> String { "fan.\(index)" }
     public static let systemPowerKey = "power.system"
 
-    public mutating func record(_ snapshot: HardwareSnapshot) {
+    public mutating func record(_ snapshot: HardwareSnapshot, trackFanRPM: Bool = true) {
         let date = snapshot.date
+        // Discard tracking windows when telemetry is incomplete or ambiguous.
+        let indices = Set(snapshot.fans.map(\.index))
+        if !trackFanRPM || snapshot.hasIncompleteFanReadings || indices.count != snapshot.fans.count {
+            fanTracking.removeAll(keepingCapacity: true)
+        } else {
+            fanTracking = fanTracking.filter { indices.contains($0.key) }
+            for fan in snapshot.fans {
+                fanTracking[fan.index, default: FanRPMTracking()].record(fan, at: date)
+            }
+        }
         for reading in snapshot.readings {
             append(reading.celsius, to: reading.id, at: date)
         }
@@ -77,6 +88,20 @@ public struct HistoryStore: Sendable {
         if let watts = snapshot.systemPower {
             append(watts, to: Self.systemPowerKey, at: date)
         }
+    }
+
+    /// Only the passive comparison windows, not the general sensor history.
+    public mutating func resetFanRPMTracking() {
+        fanTracking.removeAll(keepingCapacity: true)
+    }
+
+    public func fanRPMIsSettling(index: Int) -> Bool {
+        fanTracking[index]?.isSettling ?? false
+    }
+
+    /// Recent measured spread under a nearly constant reported target.
+    public func fanObservedSpanRPM(index: Int) -> Double? {
+        fanTracking[index]?.observedSpanRPM
     }
 
     /// Recent samples, oldest first.
